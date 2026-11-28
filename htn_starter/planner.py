@@ -182,16 +182,16 @@ class _Search:
         self.trace.record("expand", head.task, head.depth)
         ancestors = head.ancestors | {key}
         for method in self.methods[head.task]:
+            name = method_name(method)
             subtasks = method(state)
             if subtasks is None:
                 self.stats.methods_rejected += 1
                 self.trace.record("condition_failed",
-                                  f"{head.task}.{method_name(method)}: "
-                                  f"{method_blocker(method, state)}", head.depth + 1)
+                                  f"{head.task}.{name}: {method_blocker(method, state)}",
+                                  head.depth + 1)
                 continue
             shown = ", ".join(subtasks) if subtasks else "nothing to do"
-            self.trace.record("method", f"{head.task}.{method_name(method)} -> [{shown}]",
-                              head.depth + 1)
+            self.trace.record("method", f"{head.task}.{name} -> [{shown}]", head.depth + 1)
             children = tuple(_Pending(t, head.depth + 1, ancestors) for t in subtasks)
             # The subtasks come first, then every task that was still waiting, so
             # a failure later in the plan also brings us back here.
@@ -202,8 +202,8 @@ class _Search:
             # `state` is the unchanged state from before this method was tried,
             # so moving on to the next method is all it takes to undo the branch.
             self.trace.record("backtrack",
-                              f"{head.task}.{method_name(method)} led to a failure (here or "
-                              f"in a later task); undoing its actions, back to: {brief(state)}",
+                              f"{head.task}.{name} led to a failure (here or in a later "
+                              f"task); undoing its actions, back to: {brief(state)}",
                               head.depth + 1)
         self.trace.record("condition_failed",
                           f"{head.task}: no remaining method leads to a complete plan",
@@ -234,9 +234,10 @@ def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None, *,
                   limits: SearchLimits | None = None) -> PlanOutcome:
     """Plan and report the status, plan, final simulated state and statistics.
 
-    A search stopped by a safeguard is reported as Status.LIMIT_REACHED, never
-    as an ordinary failure. Invalid input raises TypeError or UnknownTaskError, because those are
-    mistakes by the caller, not planning results.
+    Never raises SearchLimitReached: a stopped search is reported as
+    Status.LIMIT_REACHED. Invalid input still raises TypeError or
+    UnknownTaskError, because those are mistakes by the caller, not planning
+    results.
     """
     methods = METHODS if methods is None else methods
     limits = SearchLimits() if limits is None else limits
