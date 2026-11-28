@@ -25,6 +25,15 @@ runs steps 1 to 7 in one go (`--pause` waits for Enter between steps).
 3. Play to the end, then press "Carry out the plan".
 4. Switch to Greedy and press End: it stops after the raft and returns None.
 
+Play mode is the best answer to "what if...?" questions and works well for the
+live change:
+
+1. Click Play. Press 4 (Build raft) at camp: refused, "must be at riverbank".
+2. Press 1, 4, 7 (walk, build raft, cross): you are on the island with 0 rope.
+3. Press 8 (Collect): refused, no rope. Press "Ask the planner": None.
+4. Press Reset, then "Let the planner finish": it repairs the bridge instead.
+5. "Watch how it decided" shows that planning run in Watch mode.
+
 If the browser misbehaves, the command-line steps above show the same thing.
 
 For the live change, see [LIVE_CHANGE.md](LIVE_CHANGE.md).

@@ -97,6 +97,15 @@ a plan is found, "Carry out the plan" runs it through the real action rules.
 
 ![Viewer at the backtrack in scenario 02](docs/images/viewer-backtrack.png)
 
+**Play mode** lets you move the character yourself with the action buttons
+(keys 1 to 8). Each button shows whether the real preconditions allow it right
+now, and every move is checked by the server. "Ask the planner" plans from
+wherever you are, "Let the planner finish" carries that plan out, and "Watch how
+it decided" opens the planner's run in Watch mode. Build the raft yourself in
+scenario 02 and the planner will tell you the mission is no longer possible.
+
+![Play mode after falling into the rope trap](docs/images/viewer-play-trap.png)
+
 The page has no planning logic. The planner reports every step through an
 event listener (`plan_with_details(on_event=...)`), and the server in
 `htn_starter/viewer.py` sends those events to the page.

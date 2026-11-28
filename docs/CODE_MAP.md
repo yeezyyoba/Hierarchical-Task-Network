@@ -28,6 +28,7 @@ project.
 | How does the viewer see the planner? | `htn_starter/planner.py` | `PlanEvent` and `_HTNSearch.emit`; `plan_with_details(on_event=...)` |
 | Where is the viewer's server? | `htn_starter/viewer.py` | `handle_plan_request`, `handle_act_request` |
 | Where does the viewer draw the map / log / tree? | `htn_starter/viewer_page/` | `map_view.js`, `event_log.js`, `task_tree.js` |
+| Where is Play mode? | `htn_starter/viewer_page/play_mode.js` | `PlayMode.act`, `askPlanner`, `letPlannerFinish`; rules checked in `viewer.py` `handle_act_request` |
 
 ## Every file
 
@@ -47,7 +48,7 @@ project.
 | `results_page.py` | generates `docs/RESULTS.md`: `build_results_page` |
 | `event_recorder.py` | runs the planner with a listener and returns every event as JSON-ready data: `record_planning_run`, `state_to_dict`, `state_from_dict` |
 | `scenario_catalog.py` | all 23 scenarios with safe ids such as `public/02_bridge_repair`: `list_all_scenarios`, `find_scenario`, `catalog_as_data` |
-| `viewer.py` | the local viewer server (`python3 -m htn_starter.viewer`): `handle_plan_request`, `handle_act_request`, `make_server` |
+| `viewer.py` | the local viewer server (`python3 -m htn_starter.viewer`): `handle_plan_request`, `handle_act_request`, `handle_possible_actions_request`, `make_server` |
 | `viewer_page/index.html` | the viewer page layout |
 | `viewer_page/style.css` | the viewer's look |
 | `viewer_page/api.js` | the page's calls to the server |
@@ -55,6 +56,7 @@ project.
 | `viewer_page/event_log.js` | turns events into log lines (EXPAND, TRY, FAIL, BACKTRACK...) and captions |
 | `viewer_page/task_tree.js` | colours each method: rejected, trying, failed, used |
 | `viewer_page/playback.js` | play, pause, step and jump through a run |
+| `viewer_page/play_mode.js` | Play mode: your moves, undo, "Ask the planner", "Let the planner finish" |
 | `viewer_page/app.js` | wires the page together; "Carry out the plan" |
 | `demo_walkthrough.py` | the scripted demo: `show_task_hierarchy`, `show_backtracking`, `show_greedy_vs_htn`, ... |
 | `demo.py` **(starter)** | the instructor's manual simulator demo (no planner) |
