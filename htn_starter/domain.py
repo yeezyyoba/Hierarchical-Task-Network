@@ -279,6 +279,22 @@ repair_at_riverbank = HTNMethod(
     subtasks=(GO_TO_RIVERBANK, "repair_bridge"),
 )
 
+# --- repair_bridge_and_return (second mission) ---------------------------------
+
+bridge_done_at_camp = HTNMethod(
+    name="bridge_done_at_camp",
+    task=REPAIR_BRIDGE_AND_RETURN,
+    requirements=(bridge_usable(), at("camp")),
+    subtasks=(),
+)
+
+fix_bridge_and_go_home = HTNMethod(
+    name="fix_bridge_and_go_home",
+    task=REPAIR_BRIDGE_AND_RETURN,
+    requirements=(),
+    subtasks=(PREPARE_RESOURCES, ENSURE_BRIDGE_USABLE, RETURN_TO_CAMP),
+)
+
 METHODS: dict[str, list[Method]] = {
     RETRIEVE_SUPPLIES: [mission_complete, return_with_supplies, full_trip],
     PREPARE_RESOURCES: [gather_at_camp, walk_back_and_gather, skip_preparation],
@@ -297,6 +313,7 @@ METHODS: dict[str, list[Method]] = {
         cross_back_by_raft,
     ],
     ENSURE_BRIDGE_USABLE: [bridge_already_usable, repair_at_riverbank],
+    REPAIR_BRIDGE_AND_RETURN: [bridge_done_at_camp, fix_bridge_and_go_home],
 }
 
 
