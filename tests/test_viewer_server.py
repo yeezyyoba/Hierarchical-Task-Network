@@ -110,10 +110,12 @@ class ViewerServerTests(unittest.TestCase):
 
     def test_page_scripts_only_call_endpoints_that_exist(self):
         _, api = self.get("/api.js")
-        for path in re.findall(r"'(/api/[a-z]+)", api):
+        paths = re.findall(r"'(/api/[a-z_]+)", api)
+        self.assertGreaterEqual(len(paths), 4)
+        for path in paths:
             with self.subTest(endpoint=path):
                 self.assertIn(path, ("/api/scenarios", "/api/hierarchy", "/api/plan",
-                                     "/api/act", "/api/actions"))
+                                     "/api/act", "/api/actions", "/api/possible_actions"))
 
     def test_act_reports_whether_the_goal_is_met(self):
         near = {"location": "riverbank", "rope": 1, "supplies_collected": True}
