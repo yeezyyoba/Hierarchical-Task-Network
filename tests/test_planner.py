@@ -6,6 +6,7 @@ failure is always checked with `is None`, never with truthiness.
 import unittest
 from dataclasses import asdict
 
+from htn_starter.greedy import greedy_plan
 from htn_starter.planner import (
     SearchLimitReached,
     SearchLimits,
@@ -349,11 +350,23 @@ class TraceFormatTests(unittest.TestCase):
         self.assertNotEqual(first_index(lines, "cross_usable_bridge: bridge is broken"), -1)
 
 
-class PendingFeatureTests(unittest.TestCase):
-    @unittest.skip('TODO: implement greedy comparison using the same method order')
+class GreedyComparisonTests(unittest.TestCase):
     def test_greedy_comparison(self):
-        self.fail('Compare greedy and HTN on the rope trap; explain different results')
+        # Same method order for both: build_new_raft before repair_and_cross_bridge.
+        # Greedy keeps the raft (legal locally, spends the only rope) and fails at
+        # collection; HTN revisits that choice and finds bridge repair.
+        state = scenario("02_bridge_repair").state
+        htn, htn_lines = plan_with_trace(state)
+        greedy_trace = Trace()
+        greedy = greedy_plan(state, ["retrieve_supplies"], greedy_trace)
+        self.assertIsNone(greedy)
+        self.assertIsNotNone(htn)
+        validate_plan(state, htn)
+        self.assertNotEqual(first_index(greedy_trace.lines, "[method]", "build_new_raft"), -1)
+        self.assertNotEqual(first_index(htn_lines, "[method]", "repair_and_cross_bridge"), -1)
 
+
+class PendingFeatureTests(unittest.TestCase):
     @unittest.skip('TODO: add repair_bridge_and_return without changing search')
     def test_second_mission(self):
         self.fail('Add methods and use validate_plan with a new goal predicate')
