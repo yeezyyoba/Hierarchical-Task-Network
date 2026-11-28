@@ -26,7 +26,7 @@ def compare_htn_and_greedy(scenario: Scenario, mission: Mission = SUPPLIES, *,
     return Comparison(scenario.name, scenario.expected_solvable, htn, greedy)
 
 
-def describe(outcome: PlanOutcome) -> str:
+def describe_outcome(outcome: PlanOutcome) -> str:
     if outcome.status is Status.SUCCESS:
         return f"plan ({len(outcome.plan)} actions)"
     if outcome.status is Status.FAILURE:
@@ -38,8 +38,9 @@ HEADERS = ("Scenario", "Expected", "HTN", "Greedy", "HTN backtracks", "Same resu
 
 
 def _cells(c: Comparison) -> tuple[str, ...]:
-    return (c.name, "solvable" if c.expected_solvable else "impossible", describe(c.htn),
-            describe(c.greedy), str(c.htn.stats.backtracks), "yes" if c.same_result else "NO")
+    expected = "solvable" if c.expected_solvable else "impossible"
+    return (c.name, expected, describe_outcome(c.htn), describe_outcome(c.greedy),
+            str(c.htn.stats.backtracks), "yes" if c.same_result else "NO")
 
 
 def comparison_table(rows: list[Comparison], *, markdown: bool = False) -> str:

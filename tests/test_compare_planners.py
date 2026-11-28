@@ -1,6 +1,10 @@
 import unittest
 
-from htn_starter.compare_planners import compare_htn_and_greedy, comparison_table, describe
+from htn_starter.compare_planners import (
+    compare_htn_and_greedy,
+    comparison_table,
+    describe_outcome,
+)
 
 from tests.helpers import public_scenarios, scenario
 
@@ -13,8 +17,8 @@ class ComparisonTests(unittest.TestCase):
 
     def test_describe_outcomes(self):
         c = compare_htn_and_greedy(scenario("02_bridge_repair"))
-        self.assertEqual(describe(c.htn), "plan (6 actions)")
-        self.assertEqual(describe(c.greedy), "None")
+        self.assertEqual(describe_outcome(c.htn), "plan (6 actions)")
+        self.assertEqual(describe_outcome(c.greedy), "None")
 
     def test_tables(self):
         rows = [compare_htn_and_greedy(case) for _, case in public_scenarios()]
