@@ -25,6 +25,8 @@ project.
 | Where is the second mission? | `htn_starter/missions.py` and `htn_starter/domain.py` | `BRIDGE`, `bridge_mission_success`; methods `bridge_done_at_camp`, `fix_bridge_and_go_home` |
 | Where are plans validated? | `htn_starter/validation.py` **(starter)** | `validate_plan()` |
 | Where are the traces written? | `htn_starter/planner.py`, `htn_starter/trace.py` **(starter)** | every `self.trace.record(...)` call |
+| How does the viewer see the planner? | `htn_starter/planner.py` | `PlanEvent` and `_HTNSearch.emit`; `plan_with_details(on_event=...)` |
+| Where is the viewer's server? | `htn_starter/viewer.py` | `handle_plan_request`, `handle_act_request` |
 
 ## Every file
 
@@ -42,6 +44,10 @@ project.
 | `runner.py` **(starter, extended)** | the command line: `run_scenario`, `print_report`, `run_all_scenarios_in_folder`, `compare_planners_in_folder`, `save_trace`, `main` |
 | `results_table.py` | turns runs into tables: `make_result_row`, `text_table`, `markdown_table`, `summary_line` |
 | `results_page.py` | generates `docs/RESULTS.md`: `build_results_page` |
+| `event_recorder.py` | runs the planner with a listener and returns every event as JSON-ready data: `record_planning_run`, `state_to_dict`, `state_from_dict` |
+| `scenario_catalog.py` | all 23 scenarios with safe ids such as `public/02_bridge_repair`: `list_all_scenarios`, `find_scenario`, `catalog_as_data` |
+| `viewer.py` | the local viewer server (`python3 -m htn_starter.viewer`): `handle_plan_request`, `handle_act_request`, `make_server` |
+| `viewer_page/index.html` | the viewer page drawn in the browser |
 | `demo_walkthrough.py` | the scripted demo: `show_task_hierarchy`, `show_backtracking`, `show_greedy_vs_htn`, ... |
 | `demo.py` **(starter)** | the instructor's manual simulator demo (no planner) |
 | `scenarios.py` **(starter)** | `Scenario`, `load_scenario` |
@@ -68,6 +74,8 @@ project.
 | `test_second_mission.py` | `repair_bridge_and_return` |
 | `test_extra_scenarios.py` | pinned results for x01 to x12 |
 | `test_live_changes.py` | every prediction in `LIVE_CHANGE.md` |
+| `test_plan_events.py` | the event listener reports the rope-trap story with correct states |
+| `test_event_recorder.py`, `test_scenario_catalog.py`, `test_viewer_server.py` | event JSON, scenario ids, and the viewer server over real HTTP |
 | `test_runner.py` | command-line options and exit codes |
 | `test_results_table.py`, `test_results_page.py` | tables and the generated results page |
 | `test_demo_walkthrough.py` | the demo walkthrough runs end to end |
