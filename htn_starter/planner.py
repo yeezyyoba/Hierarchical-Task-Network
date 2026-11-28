@@ -82,6 +82,8 @@ class PlanOutcome:
     reason: str = ""
     limit_name: str | None = None
     limit_value: int | None = None
+    limit_name: str | None = None
+    limit_value: int | None = None
 
     @property
     def succeeded(self) -> bool:
@@ -106,9 +108,16 @@ def brief(state: State) -> str:
             f"bridge {bridge}, raft {raft}")
 
 
+class _LimitHit(Exception):
+    def __init__(self, limit: str, value: int):
+        self.limit = limit
+        self.value = value
+
+
 class _Search:
-    def __init__(self, methods: dict[str, list[Method]], trace: Trace):
+    def __init__(self, methods: dict[str, list[Method]], limits: SearchLimits, trace: Trace):
         self.methods = methods
+        self.limits = limits
         self.trace = trace
         self.stats = SearchStats()
 
@@ -118,6 +127,8 @@ class _Search:
             return [], state
         head, rest = tasks[0], tasks[1:]
         self.stats.deepest_level = max(self.stats.deepest_level, head.depth)
+        if head.depth > self.limits.max_depth:
+            raise _LimitHit("max_depth", self.limits.max_depth)
         if head.task in self.methods:
             return self._expand(state, head, rest)
         if head.task not in ACTIONS:
@@ -203,17 +214,25 @@ def _check_known(tasks, methods: dict[str, list[Method]]) -> None:
 
 
 def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None, *,
-                  methods: dict[str, list[Method]] | None = None) -> PlanOutcome:
+                  methods: dict[str, list[Method]] | None = None,
+                  limits: SearchLimits | None = None) -> PlanOutcome:
     """Plan and report the status, plan, final simulated state and statistics.
 
-    Invalid input raises TypeError or UnknownTaskError, because those are
+    A search stopped by a safeguard is reported as Status.LIMIT_REACHED, never
+    as an ordinary failure. Invalid input raises TypeError or UnknownTaskError, because those are
     mistakes by the caller, not planning results.
     """
     methods = METHODS if methods is None else methods
+    limits = SearchLimits() if limits is None else limits
     trace = Trace() if trace is None else trace
     names = _check_inputs(state, tasks, methods)
-    search = _Search(methods, trace)
-    found = search.run(state, tuple(_Pending(t, 0) for t in names))
+    search = _Search(methods, limits, trace)
+    try:
+        found = search.run(state, tuple(_Pending(t, 0) for t in names))
+    except _LimitHit as hit:
+        reason = f"search limit reached: {hit.limit} = {hit.value}"
+        return PlanOutcome(Status.LIMIT_REACHED, None, None, search.stats, reason,
+                           hit.limit, hit.value)
     if found is None:
         return PlanOutcome(Status.FAILURE, None, None, search.stats,
                            "every applicable method was tried")
@@ -222,6 +241,7 @@ def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None, *,
 
 
 def plan(state: State, tasks: list[str], trace: Trace, *,
-         methods: dict[str, list[Method]] | None = None) -> list[str] | None:
+         methods: dict[str, list[Method]] | None = None,
+         limits: SearchLimits | None = None) -> list[str] | None:
     """Return a list of primitive actions, or None if no plan exists."""
-    return plan_detailed(state, tasks, trace, methods=methods).plan
+    return plan_detailed(state, tasks, trace, methods=methods, limits=limits).plan
