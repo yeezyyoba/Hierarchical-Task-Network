@@ -6,7 +6,7 @@ failure is always checked with `is None`, never with truthiness.
 import unittest
 from dataclasses import asdict
 
-from htn_starter.planner import plan, plan_detailed
+from htn_starter.planner import UnknownTaskError, plan, plan_detailed
 from htn_starter.trace import Trace
 from htn_starter.validation import PlanValidationError, validate_plan
 from htn_starter.world import State
@@ -171,6 +171,28 @@ class InputPreservationTests(unittest.TestCase):
         self.assertIsNone(outcome.final_state.raft_location)
         self.assertEqual(outcome.final_state,
                          validate_plan(scenario("02_bridge_repair").state, outcome.plan))
+
+
+class InputErrorTests(unittest.TestCase):
+    def test_unknown_top_level_task_raises(self):
+        with self.assertRaisesRegex(UnknownTaskError, "fly_to_island"):
+            plan(State(), ["fly_to_island"], Trace())
+
+    def test_unknown_subtask_from_a_method_raises(self):
+        broken = {"mission": [lambda s: ["move_to_riverbank", "teleport"]]}
+        with self.assertRaisesRegex(UnknownTaskError, "teleport"):
+            plan(State(), ["mission"], Trace(), methods=broken)
+
+    def test_unknown_task_is_not_reported_as_failure(self):
+        # A typo must not look like "no plan exists".
+        with self.assertRaises(UnknownTaskError):
+            plan(State(), ["retrieve_suplies"], Trace())
+
+    def test_bad_argument_types_raise_type_error(self):
+        for state, tasks in [(State(), "retrieve_supplies"), (State(), [1]),
+                             ({"location": "camp"}, ["retrieve_supplies"])]:
+            with self.subTest(state=state, tasks=tasks), self.assertRaises(TypeError):
+                plan(state, tasks, Trace())
 
 
 class PendingFeatureTests(unittest.TestCase):
