@@ -60,3 +60,19 @@ Both `cross_usable_bridge` and `use_existing_raft` apply and both work. The plan
 **Greedy:** same result
 
 With 3 wood and 2 rope, either crossing works. `build_new_raft` comes first and leaves 1 rope for collection, so the planner uses the raft without backtracking. The bridge would also have worked: the plan is valid, not necessarily the only or cheapest one.
+
+## x07_start_at_riverbank_trap: starting at the riverbank with the wood back at camp
+
+**Start:** location=riverbank, rope=1, store_wood=2  
+**Expected:** solvable · **Plan:** move_to_camp, gather_materials, move_to_riverbank, repair_bridge, cross_bridge, collect_supplies, cross_bridge, move_to_camp  
+**Greedy:** **greedy fails** (returns None)
+
+`gather_at_camp` fails (not at camp), so `walk_back_and_gather` applies: walk to camp and gather, giving 2 wood and 1 rope. From there it is the rope trap. The raft branch fails at collection and HTN backtracks to bridge repair; greedy stays with the raft and returns `None`. The plan correctly starts by walking away from the river.
+
+## x08_start_on_island: already on the island
+
+**Start:** location=island, rope=1, bridge_usable=True  
+**Expected:** solvable · **Plan:** collect_supplies, cross_bridge, move_to_camp  
+**Greedy:** same result
+
+`prepare_resources` has nothing to gather and `reach_island.already_on_island` needs no actions, so the plan starts straight with `collect_supplies`, then crosses back. Shows that methods with an empty list of subtasks are applicable and contribute no actions.
