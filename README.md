@@ -37,9 +37,22 @@ python3 -m htn_starter.runner --all --trace-dir out/traces  # one trace file eac
 | `--trace-dir DIR` | with `--all`, save one trace per scenario |
 | `--markdown` | with `--all`, print the table as Markdown |
 | `--max-depth N`, `--max-expansions N` | change the search safeguards |
+| `--greedy` | plan with the greedy baseline instead of HTN |
+| `--compare` | HTN and greedy side by side for every scenario |
 
 Exit codes: `0` validated success or expected failure, `1` bad input or a
 result that disagrees with the scenario, `3` search limit reached.
+
+## HTN versus greedy
+
+The greedy baseline uses the same methods in the same order but never goes
+back to an earlier choice. It agrees with HTN on 5 of the 7 public scenarios
+and fails on 02 and 05, where building a raft is legal but spends the only
+rope that `collect_supplies` needs. Details: [docs/GREEDY_VS_HTN.md](docs/GREEDY_VS_HTN.md).
+
+```sh
+make compare
+```
 
 ## Tests
 
@@ -52,6 +65,8 @@ python3 -m unittest discover -s tests -v
 | `tests/test_simulator.py` | the instructor's simulator tests (unchanged) |
 | `tests/test_domain.py` | method conditions and the method registry |
 | `tests/test_planner.py` | public scenarios, exact plans, backtracking, the `[]`/`None` contract, unchanged input, unknown tasks, cycles and search limits |
+| `tests/test_greedy.py`, `tests/test_compare.py` | the greedy baseline and the comparison table |
+| `tests/test_results.py` | results tables |
 | `tests/test_runner.py` | the command-line runner and its exit codes |
 
 Every successful plan in the tests is replayed with the independent
@@ -63,7 +78,7 @@ validator, and failure is always checked with `is None`.
 - [x] Task hierarchy and methods ([docs/HIERARCHY.md](docs/HIERARCHY.md))
 - [x] Recursive planner with backtracking and search limits ([docs/ALGORITHM.md](docs/ALGORITHM.md))
 - [x] Planner tests and decision traces
-- [ ] Greedy planner comparison
+- [x] Greedy planner comparison
 - [ ] Second mission: `repair_bridge_and_return`
 - [ ] Extra scenarios with explained outcomes
 - [ ] Results table and demo script

@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: help test lint demo run all traces results
+.PHONY: help test lint demo run all traces results compare
 
 help:
 	@echo "make test     - run all unit tests"
@@ -10,6 +10,7 @@ help:
 	@echo "make all      - run every public scenario and print a results table"
 	@echo "make traces   - save one trace file per scenario in out/traces/"
 	@echo "make results  - print the results table as Markdown"
+	@echo "make compare  - HTN versus greedy on every scenario"
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v
@@ -31,3 +32,6 @@ traces:
 
 results:
 	$(PYTHON) -m htn_starter.runner --all --markdown
+
+compare:
+	$(PYTHON) -m htn_starter.runner --compare
