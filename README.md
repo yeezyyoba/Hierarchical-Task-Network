@@ -44,6 +44,18 @@ python3 -m htn_starter.runner --all --trace-dir out/traces  # one trace file eac
 Exit codes: `0` validated success or expected failure, `1` bad input or a
 result that disagrees with the scenario, `3` search limit reached.
 
+## Extra scenarios
+
+Twelve more supplies-mission cases in `scenarios/extra/`, each with a written
+explanation of its expected result in
+[docs/EXTRA_SCENARIOS.md](docs/EXTRA_SCENARIOS.md): stranded rafts, camp-store
+rescues, several valid plans, starts away from camp, already-finished
+missions, and late failures.
+
+```sh
+make extra
+```
+
 ## Second mission: repair_bridge_and_return
 
 A second goal planned by the same, unchanged planner: make the bridge usable
@@ -79,6 +91,7 @@ python3 -m unittest discover -s tests -v
 | `tests/test_domain.py` | method conditions and the method registry |
 | `tests/test_planner.py` | public scenarios, exact plans, backtracking, the `[]`/`None` contract, unchanged input, unknown tasks, cycles and search limits |
 | `tests/test_greedy.py`, `tests/test_compare.py` | the greedy baseline and the comparison table |
+| `tests/test_extra_scenarios.py` | pinned results for the twelve extra scenarios |
 | `tests/test_second_mission.py` | the `repair_bridge_and_return` mission |
 | `tests/test_results.py` | results tables |
 | `tests/test_runner.py` | the command-line runner and its exit codes |
@@ -94,5 +107,5 @@ validator, and failure is always checked with `is None`.
 - [x] Planner tests and decision traces
 - [x] Greedy planner comparison
 - [x] Second mission: `repair_bridge_and_return`
-- [ ] Extra scenarios with explained outcomes
+- [x] Extra scenarios with explained outcomes
 - [ ] Results table and demo script
