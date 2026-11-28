@@ -83,3 +83,25 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("Scenario: 02_bridge_repair", text)
         self.assertIn("[backtrack]", text)
+
+    def test_all_prints_a_results_table(self):
+        code, output = run_cli("--all")
+        self.assertEqual(code, 0)
+        self.assertIn("7/7 scenarios behaved as expected", output)
+        self.assertEqual(output.count("PASS"), 7)
+
+    def test_directory_argument_runs_every_scenario_in_it(self):
+        code, output = run_cli(str(public_scenarios()[0][0].parent))
+        self.assertEqual(code, 0)
+        self.assertIn("04_insufficient_rope", output)
+
+    def test_all_with_tight_limit_reports_limit_rows(self):
+        code, output = run_cli("--all", "--max-expansions", "2")
+        self.assertEqual(code, 3)
+        self.assertIn("search limit", output)
+
+    def test_empty_directory_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, output = run_cli(tmp)
+        self.assertEqual(code, 1)
+        self.assertIn("no .json scenarios", output)

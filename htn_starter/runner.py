@@ -1,5 +1,8 @@
 """CLI for the HTN planner and independent plan validation.
 
+Give a scenario file to plan it with a full trace, or a directory (or --all)
+to run every scenario in it and print a results table.
+
 Exit codes: 0 validated success or expected failure, 1 invalid input, invalid
 plan or a result that disagrees with the scenario, 3 search limit reached.
 """
@@ -7,13 +10,16 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
+from .results import row_from_report, summary_line, text_table
 from .planner import PlanOutcome, SearchLimits, Status, plan_detailed
 from .scenarios import Scenario, load_scenario
 from .trace import Trace
 from .validation import PlanValidationError, validate_plan
 from .world import State, display
 
-DEFAULT = Path(__file__).resolve().parent.parent / "scenarios/02_bridge_repair.json"
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT = ROOT / "scenarios/02_bridge_repair.json"
+PUBLIC_DIR = ROOT / "scenarios"
 
 EXIT_OK, EXIT_PROBLEM, EXIT_LIMIT = 0, 1, 3
 
@@ -92,6 +98,32 @@ def save_trace(report: RunReport, path: Path) -> None:
                     f"{report.message}\n", encoding="utf-8")
 
 
+def run_directory(directory: Path, limits: SearchLimits) -> int:
+    """Run every *.json scenario in a directory and print a results table."""
+    paths = sorted(directory.glob("*.json"))
+    if not paths:
+        print(f"Scenario error: no .json scenarios in {directory}")
+        return EXIT_PROBLEM
+    reports = []
+    for path in paths:
+        try:
+            reports.append(run_scenario(load_scenario(path), limits=limits))
+        except (OSError, ValueError, TypeError) as exc:
+            print(f"Scenario error in {path.name}: {exc}")
+            return EXIT_PROBLEM
+    rows = [row_from_report(r) for r in reports]
+    print(text_table(rows))
+    print(f"\n{summary_line(rows)}")
+    return combined_exit_code(reports)
+
+
+def combined_exit_code(reports: list[RunReport]) -> int:
+    codes = {r.exit_code for r in reports}
+    if EXIT_PROBLEM in codes:
+        return EXIT_PROBLEM
+    return EXIT_LIMIT if EXIT_LIMIT in codes else EXIT_OK
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scenario", nargs="?", type=Path, default=DEFAULT)
@@ -100,6 +132,8 @@ def main() -> int:
                         help=f"deepest decomposition level (default {defaults.max_depth})")
     parser.add_argument("--max-expansions", type=int, default=defaults.max_expansions,
                         help=f"compound-task expansion budget (default {defaults.max_expansions})")
+    parser.add_argument("--all", action="store_true",
+                        help="run every public scenario and print a results table")
     parser.add_argument("-q", "--quiet", action="store_true", help="hide the planning trace")
     parser.add_argument("--stats", action="store_true", help="print search statistics")
     parser.add_argument("--trace-out", type=Path, metavar="FILE",
@@ -109,6 +143,8 @@ def main() -> int:
         limits = SearchLimits(args.max_depth, args.max_expansions)
     except ValueError as exc:
         parser.error(str(exc))
+    if args.all or args.scenario.is_dir():
+        return run_directory(PUBLIC_DIR if args.all else args.scenario, limits)
     try:
         scenario = load_scenario(args.scenario)
     except (OSError, ValueError, TypeError) as exc:
