@@ -1,0 +1,14 @@
+{
+  "name": "x04_store_rope_avoids_trap",
+  "expected_solvable": true,
+  "state": {
+    "location": "camp",
+    "wood": 2,
+    "rope": 1,
+    "store_wood": 0,
+    "store_rope": 1,
+    "bridge_usable": false,
+    "raft_location": null,
+    "supplies_collected": false
+  }
+}

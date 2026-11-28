@@ -1,0 +1,14 @@
+{
+  "name": "x03_store_rope_rescues",
+  "expected_solvable": true,
+  "state": {
+    "location": "camp",
+    "wood": 1,
+    "rope": 1,
+    "store_wood": 0,
+    "store_rope": 1,
+    "bridge_usable": false,
+    "raft_location": null,
+    "supplies_collected": false
+  }
+}

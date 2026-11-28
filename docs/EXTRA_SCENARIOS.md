@@ -28,3 +28,19 @@ The raft is on the island, so `use_existing_raft` fails (no raft at the riverban
 **Greedy:** same result
 
 Same raft problem as x01, but with 1 wood the bridge cannot be repaired either (it needs 2). Every `reach_island` method fails its conditions, so the planner backs out of every open choice and returns `None`. Compare with scenario 04, which has the same materials but no raft: there a new raft can be built, and the failure only appears later at collection.
+
+## x03_store_rope_rescues: scenario 04 plus one rope in the camp store
+
+**Start:** wood=1, rope=1, store_rope=1  
+**Expected:** solvable · **Plan:** gather_materials, move_to_riverbank, build_raft, cross_raft, collect_supplies, cross_raft, move_to_camp  
+**Greedy:** same result
+
+The inventory alone is scenario 04 (impossible). `prepare_resources.gather_at_camp` runs first and empties the store into the inventory, giving 1 wood and 2 rope. Now the raft uses one rope and the other is still there for collection. This shows why gathering is tried before skipping: extra materials never hurt.
+
+## x04_store_rope_avoids_trap: scenario 02 plus one rope in the camp store
+
+**Start:** wood=2, rope=1, store_rope=1  
+**Expected:** solvable · **Plan:** gather_materials, move_to_riverbank, build_raft, cross_raft, collect_supplies, cross_raft, move_to_camp  
+**Greedy:** same result
+
+This is the rope trap with one extra rope waiting at camp. After gathering there are 2 wood and 2 rope, so the first crossing tried, `build_new_raft`, now works and no backtracking is needed. Greedy also succeeds. Whether a method choice is a trap depends on the whole state, not on the method itself.

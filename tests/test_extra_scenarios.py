@@ -27,6 +27,20 @@ EXPECTED: dict[str, tuple[list[str] | None, bool]] = {
         None,
         True,
     ),
+    "x03_store_rope_rescues": (
+        [
+            "gather_materials", "move_to_riverbank", "build_raft", "cross_raft",
+            "collect_supplies", "cross_raft", "move_to_camp",
+        ],
+        True,
+    ),
+    "x04_store_rope_avoids_trap": (
+        [
+            "gather_materials", "move_to_riverbank", "build_raft", "cross_raft",
+            "collect_supplies", "cross_raft", "move_to_camp",
+        ],
+        True,
+    ),
 }
 
 
