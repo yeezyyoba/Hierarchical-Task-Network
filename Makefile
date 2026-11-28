@@ -51,4 +51,4 @@ showcase:
 	$(PYTHON) -m htn_starter.showcase
 
 report:
-	$(PYTHON) -m htn_starter.report
+	$(PYTHON) -m htn_starter.results_page

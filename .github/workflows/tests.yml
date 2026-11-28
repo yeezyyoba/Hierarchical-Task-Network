@@ -26,4 +26,4 @@ jobs:
       - name: Run the extra scenarios
         run: python -m htn_starter.runner scenarios/extra
       - name: Check docs/RESULTS.md is up to date
-        run: python -m htn_starter.report --check
+        run: python -m htn_starter.results_page --check
