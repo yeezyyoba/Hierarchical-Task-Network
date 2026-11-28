@@ -39,9 +39,22 @@ python3 -m htn_starter.runner --all --trace-dir out/traces  # one trace file eac
 | `--max-depth N`, `--max-expansions N` | change the search safeguards |
 | `--greedy` | plan with the greedy baseline instead of HTN |
 | `--compare` | HTN and greedy side by side for every scenario |
+| `--mission NAME` | `retrieve_supplies` (default) or `repair_bridge_and_return` |
 
 Exit codes: `0` validated success or expected failure, `1` bad input or a
 result that disagrees with the scenario, `3` search limit reached.
+
+## Second mission: repair_bridge_and_return
+
+A second goal planned by the same, unchanged planner: make the bridge usable
+and be back at camp. It adds two compound tasks and a goal predicate, and
+reuses `prepare_resources`, `go_to_riverbank` and `return_to_camp`.
+
+```sh
+python3 -m htn_starter.runner scenarios/bridge_mission --mission repair_bridge_and_return
+```
+
+See the last section of [docs/HIERARCHY.md](docs/HIERARCHY.md).
 
 ## HTN versus greedy
 
@@ -66,6 +79,7 @@ python3 -m unittest discover -s tests -v
 | `tests/test_domain.py` | method conditions and the method registry |
 | `tests/test_planner.py` | public scenarios, exact plans, backtracking, the `[]`/`None` contract, unchanged input, unknown tasks, cycles and search limits |
 | `tests/test_greedy.py`, `tests/test_compare.py` | the greedy baseline and the comparison table |
+| `tests/test_second_mission.py` | the `repair_bridge_and_return` mission |
 | `tests/test_results.py` | results tables |
 | `tests/test_runner.py` | the command-line runner and its exit codes |
 
@@ -79,6 +93,6 @@ validator, and failure is always checked with `is None`.
 - [x] Recursive planner with backtracking and search limits ([docs/ALGORITHM.md](docs/ALGORITHM.md))
 - [x] Planner tests and decision traces
 - [x] Greedy planner comparison
-- [ ] Second mission: `repair_bridge_and_return`
+- [x] Second mission: `repair_bridge_and_return`
 - [ ] Extra scenarios with explained outcomes
 - [ ] Results table and demo script

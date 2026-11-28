@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: help test lint demo run all traces results compare
+.PHONY: help test lint demo run all traces results compare bridge
 
 help:
 	@echo "make test     - run all unit tests"
@@ -11,6 +11,7 @@ help:
 	@echo "make traces   - save one trace file per scenario in out/traces/"
 	@echo "make results  - print the results table as Markdown"
 	@echo "make compare  - HTN versus greedy on every scenario"
+	@echo "make bridge   - run the second mission's scenarios"
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v
@@ -35,3 +36,6 @@ results:
 
 compare:
 	$(PYTHON) -m htn_starter.runner --compare
+
+bridge:
+	$(PYTHON) -m htn_starter.runner scenarios/bridge_mission --mission repair_bridge_and_return
