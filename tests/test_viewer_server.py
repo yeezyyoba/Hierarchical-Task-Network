@@ -1,5 +1,6 @@
 """End-to-end tests of the viewer server over real HTTP on a free port."""
 import json
+import re
 import threading
 import unittest
 import urllib.error
@@ -96,3 +97,20 @@ class ViewerServerTests(unittest.TestCase):
         status, page = self.get("/?scenario=public/02_bridge_repair&planner=greedy")
         self.assertEqual(status, 200)
         self.assertIn("HTN planner viewer", page)
+
+    def test_every_file_the_page_loads_is_served(self):
+        _, page = self.get("/")
+        files = re.findall(r'(?:src|href)="/([a-z_]+\.(?:js|css))"', page)
+        self.assertEqual(len(files), 7)
+        for name in files:
+            with self.subTest(file=name):
+                status, body = self.get("/" + name)
+                self.assertEqual(status, 200)
+                self.assertGreater(len(body), 100)
+
+    def test_page_scripts_only_call_endpoints_that_exist(self):
+        _, api = self.get("/api.js")
+        for path in re.findall(r"'(/api/[a-z]+)", api):
+            with self.subTest(endpoint=path):
+                self.assertIn(path, ("/api/scenarios", "/api/hierarchy", "/api/plan",
+                                     "/api/act", "/api/actions"))
