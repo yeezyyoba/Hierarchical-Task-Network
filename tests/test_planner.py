@@ -119,11 +119,21 @@ class LaterFailureTests(unittest.TestCase):
         self.assertIn("FAILED", lines[-1])
 
 
-class PendingFeatureTests(unittest.TestCase):
-    @unittest.skip('TODO: test planner base cases, state preservation, and failure')
-    def test_planner_contract(self):
-        self.fail('Test empty tasks -> [], impossible tasks -> None, and unchanged input')
+class PlannerContractTests(unittest.TestCase):
+    def test_empty_task_list_is_an_empty_successful_plan(self):
+        result, lines = plan_with_trace(State(), tasks=())
+        self.assertEqual(result, [])
+        self.assertIsNotNone(result)
+        self.assertIn("empty plan", lines[-1])
 
+    def test_impossible_tasks_return_none(self):
+        result, _ = plan_with_trace(scenario("06_no_rope").state)
+        self.assertIsNone(result)
+        result, _ = plan_with_trace(State(), tasks=("cross_bridge",))
+        self.assertIsNone(result)
+
+
+class PendingFeatureTests(unittest.TestCase):
     @unittest.skip('TODO: implement greedy comparison using the same method order')
     def test_greedy_comparison(self):
         self.fail('Compare greedy and HTN on the rope trap; explain different results')
