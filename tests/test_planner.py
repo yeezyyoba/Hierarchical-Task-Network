@@ -6,7 +6,7 @@ failure is always checked with `is None`, never with truthiness.
 import unittest
 from dataclasses import asdict
 
-from htn_starter.planner import UnknownTaskError, plan, plan_detailed
+from htn_starter.planner import Status, UnknownTaskError, plan, plan_detailed
 from htn_starter.trace import Trace
 from htn_starter.validation import PlanValidationError, validate_plan
 from htn_starter.world import State
@@ -211,6 +211,38 @@ class PrimitiveTaskTests(unittest.TestCase):
         result, _ = plan_with_trace(State(store_rope=1, bridge_usable=True),
                                     tasks=["gather_materials", "reach_island"])
         self.assertEqual(result, ["gather_materials", "move_to_riverbank", "cross_bridge"])
+
+
+def chain_domain(length: int) -> dict:
+    """t0 -> t1 -> ... -> t<length>, which needs no actions: depth grows each step."""
+    methods = {f"t{i}": [(lambda nxt: lambda s: [nxt])(f"t{i + 1}")] for i in range(length)}
+    methods[f"t{length}"] = [lambda s: []]
+    return methods
+
+
+def exploding_domain(levels: int) -> dict:
+    """Two methods per level, both leading down; the bottom never applies."""
+    methods = {f"x{i}": [(lambda nxt: lambda s: [nxt])(f"x{i + 1}")] * 2 for i in range(levels)}
+    methods[f"x{levels}"] = [lambda s: None]
+    return methods
+
+
+class CycleTests(unittest.TestCase):
+    def test_self_recursive_method_is_cut_off_as_failure(self):
+        loop = {"loop": [lambda s: ["loop"]]}
+        outcome = plan_detailed(State(), ["loop"], methods=loop)
+        self.assertIs(outcome.status, Status.FAILURE)
+        self.assertEqual(outcome.stats.cycles_blocked, 1)
+
+    def test_cycle_does_not_block_a_working_alternative(self):
+        domain = {"go": [lambda s: ["go"], lambda s: ["move_to_riverbank"]]}
+        result, lines = plan_with_trace(State(), tasks=["go"], methods=domain)
+        self.assertEqual(result, ["move_to_riverbank"])
+        self.assertNotEqual(first_index(lines, "cycle detected"), -1)
+
+    def test_mutual_recursion_is_detected(self):
+        domain = {"ping": [lambda s: ["pong"]], "pong": [lambda s: ["ping"]]}
+        self.assertIsNone(plan_with_trace(State(), tasks=["ping"], methods=domain)[0])
 
 
 class PendingFeatureTests(unittest.TestCase):
