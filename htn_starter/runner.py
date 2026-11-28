@@ -74,7 +74,7 @@ def run_scenario(scenario: Scenario, mission: Mission = SUPPLIES, *,
     return report
 
 
-def format_stats(outcome: PlanOutcome) -> str:
+def format_search_stats(outcome: PlanOutcome) -> str:
     st = outcome.stats
     return (f"Search: {st.expansions} expansions, {st.actions_simulated} actions simulated, "
             f"{st.actions_rejected} rejected, {st.methods_rejected} methods rejected, "
@@ -95,7 +95,7 @@ def print_report(report: RunReport, *, show_trace: bool = True,
     if report.final_state is not None:
         print(display(report.final_state))
     if show_stats and report.outcome is not None:
-        print(format_stats(report.outcome))
+        print(format_search_stats(report.outcome))
 
 
 def save_trace(report: RunReport, path: Path) -> None:
@@ -105,7 +105,7 @@ def save_trace(report: RunReport, path: Path) -> None:
                     f"{report.message}\n", encoding="utf-8")
 
 
-def run_directory(directory: Path, limits: SearchLimits, *, markdown: bool = False,
+def run_all_scenarios_in_folder(directory: Path, limits: SearchLimits, *, markdown: bool = False,
                   trace_dir: Path | None = None, greedy: bool = False,
                   mission: Mission = SUPPLIES) -> int:
     """Run every *.json scenario in a directory and print a results table."""
@@ -130,7 +130,8 @@ def run_directory(directory: Path, limits: SearchLimits, *, markdown: bool = Fal
     return combined_exit_code(reports)
 
 
-def compare_directory(directory: Path, limits: SearchLimits, *, markdown: bool = False) -> int:
+def compare_planners_in_folder(directory: Path, limits: SearchLimits, *,
+                               markdown: bool = False) -> int:
     """Print HTN and greedy results side by side for every scenario."""
     paths = sorted(directory.glob("*.json"))
     if not paths:
@@ -182,9 +183,9 @@ def main() -> int:
         parser.error(str(exc))
     if args.compare:
         directory = args.scenario if args.scenario.is_dir() else PUBLIC_DIR
-        return compare_directory(directory, limits, markdown=args.markdown)
+        return compare_planners_in_folder(directory, limits, markdown=args.markdown)
     if args.all or args.scenario.is_dir():
-        return run_directory(PUBLIC_DIR if args.all else args.scenario, limits,
+        return run_all_scenarios_in_folder(PUBLIC_DIR if args.all else args.scenario, limits,
                              markdown=args.markdown, trace_dir=args.trace_dir,
                              greedy=args.greedy, mission=MISSIONS[args.mission])
     try:
