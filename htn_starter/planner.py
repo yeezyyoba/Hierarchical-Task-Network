@@ -116,6 +116,10 @@ class _Search:
         head, rest = tasks[0], tasks[1:]
         if head.task in METHODS:
             return self._expand(state, head, rest)
+        if head.task not in ACTIONS:
+            # A method produced a subtask nobody defined: a domain bug, not a
+            # planning failure, so stop loudly instead of returning None.
+            raise UnknownTaskError(f"unknown subtask: {head.task!r}")
         return self._simulate(state, head, rest)
 
     def _simulate(self, state: State, head: _Pending, rest: tuple[_Pending, ...]):
