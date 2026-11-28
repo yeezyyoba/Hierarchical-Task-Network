@@ -6,7 +6,7 @@ Run with --pause to wait for Enter between steps.
 import argparse
 from pathlib import Path
 
-from .compare import compare_scenario, comparison_table
+from .compare_planners import compare_htn_and_greedy, comparison_table
 from .domain import METHODS, method_name
 from .greedy_planner import greedy_plan_with_details
 from .missions import BRIDGE
@@ -60,7 +60,7 @@ def step_greedy() -> None:
     case = load_scenario(PUBLIC / "02_bridge_repair.json")
     greedy = greedy_plan_with_details(case.state, ["retrieve_supplies"])
     print(f"  Greedy on scenario 02: {greedy.plan}  (stopped after the raft choice)")
-    rows = [compare_scenario(load_scenario(p)) for p in sorted(PUBLIC.glob("*.json"))]
+    rows = [compare_htn_and_greedy(load_scenario(p)) for p in sorted(PUBLIC.glob("*.json"))]
     print(comparison_table(rows))
 
 

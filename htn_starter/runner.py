@@ -10,7 +10,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-from .compare import compare_scenario, comparison_table
+from .compare_planners import compare_htn_and_greedy, comparison_table
 from .missions import MISSIONS, SUPPLIES, Mission
 from .planner import PlanOutcome, SearchLimits, Status, plan_with_details
 from .results import markdown_table, row_from_report, summary_line, text_table
@@ -136,7 +136,7 @@ def compare_directory(directory: Path, limits: SearchLimits, *, markdown: bool =
     if not paths:
         print(f"Scenario error: no .json scenarios in {directory}")
         return EXIT_PROBLEM
-    rows = [compare_scenario(load_scenario(p), limits=limits) for p in paths]
+    rows = [compare_htn_and_greedy(load_scenario(p), limits=limits) for p in paths]
     print(comparison_table(rows, markdown=markdown))
     differ = [r.name for r in rows if not r.same_result]
     print(f"\nResults differ in {len(differ)} of {len(rows)} scenarios"

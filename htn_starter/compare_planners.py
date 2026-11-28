@@ -19,7 +19,7 @@ class Comparison:
         return self.htn.status is self.greedy.status and self.htn.plan == self.greedy.plan
 
 
-def compare_scenario(scenario: Scenario, mission: Mission = SUPPLIES, *,
+def compare_htn_and_greedy(scenario: Scenario, mission: Mission = SUPPLIES, *,
                      limits: SearchLimits | None = None) -> Comparison:
     htn = plan_with_details(scenario.state, [mission.task], limits=limits)
     greedy = greedy_plan_with_details(scenario.state, [mission.task], limits=limits)

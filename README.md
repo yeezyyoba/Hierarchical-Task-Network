@@ -104,7 +104,7 @@ python3 -m unittest discover -s tests -v
 | `tests/test_simulator.py` | the instructor's simulator tests (unchanged) |
 | `tests/test_domain.py` | method conditions and the method registry |
 | `tests/test_planner.py` | public scenarios, exact plans, backtracking, the `[]`/`None` contract, unchanged input, unknown tasks, cycles and search limits |
-| `tests/test_greedy_planner.py`, `tests/test_compare.py` | the greedy baseline and the comparison table |
+| `tests/test_greedy_planner.py`, `tests/test_compare_planners.py` | the greedy baseline and the comparison table |
 | `tests/test_extra_scenarios.py` | pinned results for the twelve extra scenarios |
 | `tests/test_second_mission.py` | the `repair_bridge_and_return` mission |
 | `tests/test_results.py`, `tests/test_report.py` | results tables and the generated results page |

@@ -7,7 +7,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .compare import compare_scenario, comparison_table
+from .compare_planners import compare_htn_and_greedy, comparison_table
 from .missions import BRIDGE, SUPPLIES, Mission
 from .results import markdown_table, row_from_report, summary_line
 from .runner import run_scenario
@@ -29,7 +29,7 @@ def _section(title: str, directory: Path, mission: Mission, note: str) -> str:
 
 
 def _comparison(directory: Path) -> str:
-    rows = [compare_scenario(load_scenario(p)) for p in sorted(directory.glob("*.json"))]
+    rows = [compare_htn_and_greedy(load_scenario(p)) for p in sorted(directory.glob("*.json"))]
     return comparison_table(rows, markdown=True)
 
 
