@@ -107,7 +107,7 @@ python3 -m unittest discover -s tests -v
 | `tests/test_greedy_planner.py`, `tests/test_compare_planners.py` | the greedy baseline and the comparison table |
 | `tests/test_extra_scenarios.py` | pinned results for the twelve extra scenarios |
 | `tests/test_second_mission.py` | the `repair_bridge_and_return` mission |
-| `tests/test_results.py`, `tests/test_report.py` | results tables and the generated results page |
+| `tests/test_results_table.py`, `tests/test_report.py` | results tables and the generated results page |
 | `tests/test_live_changes.py` | every prediction in the live-change cheat sheet |
 | `tests/test_showcase.py` | the demo walkthrough runs end to end |
 | `tests/test_runner.py` | the command-line runner and its exit codes |

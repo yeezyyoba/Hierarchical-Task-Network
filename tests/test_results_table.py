@@ -1,6 +1,6 @@
 import unittest
 
-from htn_starter.results import markdown_table, row_from_report, summary_line, text_table
+from htn_starter.results_table import markdown_table, make_result_row, summary_line, text_table
 from htn_starter.runner import run_scenario
 
 from tests.helpers import public_scenarios
@@ -8,7 +8,7 @@ from tests.helpers import public_scenarios
 
 class ResultTableTests(unittest.TestCase):
     def setUp(self):
-        self.rows = [row_from_report(run_scenario(case)) for _, case in public_scenarios()]
+        self.rows = [make_result_row(run_scenario(case)) for _, case in public_scenarios()]
 
     def test_one_row_per_scenario_and_all_pass(self):
         self.assertEqual(len(self.rows), 7)

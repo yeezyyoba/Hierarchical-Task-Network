@@ -13,7 +13,7 @@ from pathlib import Path
 from .compare_planners import compare_htn_and_greedy, comparison_table
 from .missions import MISSIONS, SUPPLIES, Mission
 from .planner import PlanOutcome, SearchLimits, Status, plan_with_details
-from .results import markdown_table, row_from_report, summary_line, text_table
+from .results_table import markdown_table, make_result_row, summary_line, text_table
 from .scenarios import Scenario, load_scenario
 from .trace import Trace
 from .validation import PlanValidationError, validate_plan
@@ -124,7 +124,7 @@ def run_directory(directory: Path, limits: SearchLimits, *, markdown: bool = Fal
     if trace_dir is not None:
         for report in reports:
             save_trace(report, trace_dir / f"{report.scenario.name}.txt")
-    rows = [row_from_report(r) for r in reports]
+    rows = [make_result_row(r) for r in reports]
     print(markdown_table(rows) if markdown else text_table(rows))
     print(f"\n{summary_line(rows)}")
     return combined_exit_code(reports)

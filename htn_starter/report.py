@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .compare_planners import compare_htn_and_greedy, comparison_table
 from .missions import BRIDGE, SUPPLIES, Mission
-from .results import markdown_table, row_from_report, summary_line
+from .results_table import markdown_table, make_result_row, summary_line
 from .runner import run_scenario
 from .scenarios import load_scenario
 
@@ -19,7 +19,7 @@ TARGET = ROOT / "docs" / "RESULTS.md"
 
 def _section(title: str, directory: Path, mission: Mission, note: str) -> str:
     reports = [run_scenario(load_scenario(p), mission) for p in sorted(directory.glob("*.json"))]
-    rows = [row_from_report(r) for r in reports]
+    rows = [make_result_row(r) for r in reports]
     plans = "\n".join(
         f"| {r.scenario.name} | " + (", ".join(r.plan) if r.plan else
                                     ("(empty plan)" if r.plan == [] else "None")) + " |"

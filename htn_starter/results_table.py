@@ -15,7 +15,7 @@ class ResultRow:
     verdict: str
 
 
-def row_from_report(report) -> ResultRow:
+def make_result_row(report) -> ResultRow:
     """Summarise a runner.RunReport as one table row."""
     outcome = report.outcome
     if outcome is None:
