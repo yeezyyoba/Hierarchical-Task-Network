@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from .actions import ActionError, apply_action
-from .domain import METHODS, method_name
+from .domain import METHODS, method_blocker, method_name
 from .trace import Trace
 from .world import State
 
@@ -136,6 +136,9 @@ class _Search:
         for method in METHODS[head.task]:
             subtasks = method(state)
             if subtasks is None:
+                self.trace.record("condition_failed",
+                                  f"{head.task}.{method_name(method)}: "
+                                  f"{method_blocker(method, state)}", head.depth + 1)
                 continue
             shown = ", ".join(subtasks) if subtasks else "nothing to do"
             self.trace.record("method", f"{head.task}.{method_name(method)} -> [{shown}]",
