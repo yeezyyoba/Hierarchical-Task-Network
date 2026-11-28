@@ -195,6 +195,24 @@ class InputErrorTests(unittest.TestCase):
                 plan(state, tasks, Trace())
 
 
+class PrimitiveTaskTests(unittest.TestCase):
+    def test_a_list_of_actions_plans_to_itself_when_legal(self):
+        tasks = ["move_to_riverbank", "repair_bridge", "cross_bridge"]
+        result, _ = plan_with_trace(State(wood=2), tasks=tasks)
+        self.assertEqual(result, tasks)
+
+    def test_an_illegal_action_in_the_list_fails(self):
+        result, lines = plan_with_trace(State(wood=1), tasks=["move_to_riverbank",
+                                                              "repair_bridge"])
+        self.assertIsNone(result)
+        self.assertNotEqual(first_index(lines, "repair_bridge", "two wood"), -1)
+
+    def test_compound_and_primitive_tasks_can_be_mixed(self):
+        result, _ = plan_with_trace(State(store_rope=1, bridge_usable=True),
+                                    tasks=["gather_materials", "reach_island"])
+        self.assertEqual(result, ["gather_materials", "move_to_riverbank", "cross_bridge"])
+
+
 class PendingFeatureTests(unittest.TestCase):
     @unittest.skip('TODO: implement greedy comparison using the same method order')
     def test_greedy_comparison(self):
