@@ -21,7 +21,7 @@ Return values of plan():
     None                 -> every method was tried and none worked
     SearchLimitReached   -> raised when the search safeguard stopped the search
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 from .actions import ACTIONS, ActionError, apply_action
@@ -94,6 +94,8 @@ class _Pending:
 
     task: str
     depth: int
+    # (compound task, state) pairs already being expanded above this task.
+    ancestors: frozenset = field(default_factory=frozenset)
 
 
 def brief(state: State) -> str:
@@ -140,8 +142,18 @@ class _Search:
         return [head.task, *steps], final
 
     def _expand(self, state: State, head: _Pending, rest: tuple[_Pending, ...]):
+        # Expanding the same task in the same state inside itself can only
+        # repeat forever, so that branch is cut off as a failure.
+        key = (head.task, state)
+        if key in head.ancestors:
+            self.stats.cycles_blocked += 1
+            self.trace.record("condition_failed",
+                              f"{head.task}: cycle detected (same task, same state)",
+                              head.depth)
+            return None
         self.stats.expansions += 1
         self.trace.record("expand", head.task, head.depth)
+        ancestors = head.ancestors | {key}
         for method in self.methods[head.task]:
             subtasks = method(state)
             if subtasks is None:
@@ -153,7 +165,7 @@ class _Search:
             shown = ", ".join(subtasks) if subtasks else "nothing to do"
             self.trace.record("method", f"{head.task}.{method_name(method)} -> [{shown}]",
                               head.depth + 1)
-            children = tuple(_Pending(t, head.depth + 1) for t in subtasks)
+            children = tuple(_Pending(t, head.depth + 1, ancestors) for t in subtasks)
             # The subtasks come first, then every task that was still waiting, so
             # a failure later in the plan also brings us back here.
             found = self.run(state, children + rest)
