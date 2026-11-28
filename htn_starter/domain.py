@@ -74,6 +74,49 @@ class HTNMethod:
     def __name__(self) -> str:  # lets plain functions and HTNMethod share code
         return self.name
 
+
+# Requirement builders. Each returns (test, reason) so the trace can say
+# exactly why a method was rejected.
+def at(location: str) -> Requirement:
+    return (lambda s: s.location == location, f"must be at {location}")
+
+
+def not_at(location: str) -> Requirement:
+    return (lambda s: s.location != location, f"already at {location}")
+
+
+def wood_at_least(n: int) -> Requirement:
+    return (lambda s: s.wood >= n, f"need at least {n} wood")
+
+
+def rope_at_least(n: int) -> Requirement:
+    return (lambda s: s.rope >= n, f"need at least {n} rope")
+
+
+def store_not_empty() -> Requirement:
+    return (lambda s: s.store_wood + s.store_rope > 0, "camp store is empty")
+
+
+def bridge_usable() -> Requirement:
+    return (lambda s: s.bridge_usable, "bridge is broken")
+
+
+def bridge_broken() -> Requirement:
+    return (lambda s: not s.bridge_usable, "bridge is already usable")
+
+
+def raft_at(location: str) -> Requirement:
+    return (lambda s: s.raft_location == location, f"no raft at {location}")
+
+
+def no_raft() -> Requirement:
+    return (lambda s: s.raft_location is None, "a raft already exists")
+
+
+def supplies_collected(expected: bool = True) -> Requirement:
+    reason = "supplies not collected yet" if expected else "supplies already collected"
+    return (lambda s: s.supplies_collected is expected, reason)
+
 # Compound task names.
 RETRIEVE_SUPPLIES = "retrieve_supplies"
 PREPARE_RESOURCES = "prepare_resources"
