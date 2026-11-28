@@ -7,10 +7,12 @@ Exit codes: 0 validated success or expected failure, 1 invalid input, invalid
 plan or a result that disagrees with the scenario, 3 search limit reached.
 """
 import argparse
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
 from .compare_planners import compare_htn_and_greedy, comparison_table
+from .event_recorder import record_planning_run
 from .missions import MISSIONS, SUPPLIES, Mission
 from .planner import PlanOutcome, SearchLimits, Status, plan_with_details
 from .results_table import markdown_table, make_result_row, summary_line, text_table
@@ -105,6 +107,14 @@ def save_trace(report: RunReport, path: Path) -> None:
                     f"{report.message}\n", encoding="utf-8")
 
 
+def save_events(scenario: Scenario, mission: Mission, path: Path, *, greedy: bool,
+                limits: SearchLimits) -> None:
+    """Write the planner's events and result for one scenario as JSON."""
+    run = record_planning_run(scenario.state, mission, greedy=greedy, limits=limits)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(run, indent=2) + "\n", encoding="utf-8")
+
+
 def run_all_scenarios_in_folder(directory: Path, limits: SearchLimits, *,
                                 markdown: bool = False, trace_dir: Path | None = None,
                                 greedy: bool = False, mission: Mission = SUPPLIES) -> int:
@@ -172,6 +182,8 @@ def main() -> int:
                         help="use the greedy baseline (same method order, no backtracking)")
     parser.add_argument("--compare", action="store_true",
                         help="compare HTN and greedy on every scenario in a table")
+    parser.add_argument("--export-events", type=Path, metavar="FILE",
+                        help="also save every planner event with its state as JSON")
     parser.add_argument("-q", "--quiet", action="store_true", help="hide the planning trace")
     parser.add_argument("--stats", action="store_true", help="print search statistics")
     parser.add_argument("--trace-out", type=Path, metavar="FILE",
@@ -202,6 +214,8 @@ def main() -> int:
     print_report(report, show_trace=not args.quiet, show_stats=args.stats)
     if args.trace_out:
         save_trace(report, args.trace_out)
+    if args.export_events:
+        save_events(scenario, mission, args.export_events, greedy=args.greedy, limits=limits)
     return report.exit_code
 
 

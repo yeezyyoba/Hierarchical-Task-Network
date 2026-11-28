@@ -147,3 +147,13 @@ class RunnerTests(unittest.TestCase):
         code, output = run_cli(str(path), "--mission", "repair_bridge_and_return")
         self.assertEqual(code, 0)
         self.assertIn("Mission: repair_bridge_and_return", output)
+
+    def test_export_events_writes_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "02.json"
+            code, _ = run_cli(str(public_scenarios()[1][0]), "-q", "--export-events",
+                              str(target))
+            run = json.loads(target.read_text())
+        self.assertEqual(code, 0)
+        self.assertEqual(run["result"]["status"], "success")
+        self.assertTrue(any(e["kind"] == "backtrack" for e in run["events"]))
