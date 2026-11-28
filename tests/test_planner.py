@@ -80,6 +80,25 @@ class BacktrackingTests(unittest.TestCase):
         self.assertIn("repair_bridge", self.result)
         validate_plan(self.state, self.result)
 
+    def test_raft_branch_really_ran_before_failing(self):
+        # The failure is not caught by method conditions: build_raft and
+        # cross_raft were simulated successfully before collection failed.
+        raft = first_index(self.lines, "[method]", "reach_island.build_new_raft")
+        collect_fail = first_index(self.lines, "[condition_failed]", "collect_supplies")
+        between = self.lines[raft:collect_fail]
+        self.assertTrue(any("action build_raft -> ok" in line for line in between))
+        self.assertTrue(any("action cross_raft -> ok" in line for line in between))
+
+    def test_backtrack_restores_the_rope(self):
+        undo = self.lines[first_index(self.lines, "[backtrack]", "reach_island.build_new_raft")]
+        self.assertIn("2 wood, 1 rope", undo)
+        self.assertIn("raft none", undo)
+
+    def test_failed_branch_leaves_no_actions_in_the_plan(self):
+        self.assertNotIn("build_raft", self.result)
+        self.assertNotIn("cross_raft", self.result)
+        self.assertEqual(self.result.count("move_to_riverbank"), 1)
+
 
 class PendingFeatureTests(unittest.TestCase):
     @unittest.skip('TODO: test planner base cases, state preservation, and failure')
