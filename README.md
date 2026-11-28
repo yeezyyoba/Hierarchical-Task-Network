@@ -15,9 +15,31 @@ instructor's starter project; see [docs/STARTER_BRIEF.md](docs/STARTER_BRIEF.md)
 
 ```sh
 make test   # run every test
-make run    # plan the default scenario
-make demo   # manual simulator demo (no planner)
+make all    # run all 7 public scenarios and print a results table
+make run    # plan scenario 02 (the rope trap) with a full trace and statistics
 ```
+
+## Running the planner
+
+```sh
+python3 -m htn_starter.runner scenarios/03_new_raft.json   # one scenario, full trace
+python3 -m htn_starter.runner --all                         # results table
+python3 -m htn_starter.runner --all --markdown              # table as Markdown
+python3 -m htn_starter.runner --all --trace-dir out/traces  # one trace file each
+```
+
+| Option | Effect |
+| --- | --- |
+| `--all` / a directory path | run every scenario and print a table |
+| `-q`, `--quiet` | hide the planning trace |
+| `--stats` | print expansions, backtracks and other counters |
+| `--trace-out FILE` | save the trace of a single run |
+| `--trace-dir DIR` | with `--all`, save one trace per scenario |
+| `--markdown` | with `--all`, print the table as Markdown |
+| `--max-depth N`, `--max-expansions N` | change the search safeguards |
+
+Exit codes: `0` validated success or expected failure, `1` bad input or a
+result that disagrees with the scenario, `3` search limit reached.
 
 ## Tests
 
