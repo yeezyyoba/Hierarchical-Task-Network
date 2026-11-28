@@ -89,3 +89,19 @@ class MethodConditionTests(unittest.TestCase):
                          "no raft at riverbank")
         self.assertEqual(d.why_method_not_applicable(d.cross_usable_bridge, State()),
                          "bridge is broken")
+
+
+class TaskHierarchyTests(unittest.TestCase):
+    def test_supplies_hierarchy_order_and_methods(self):
+        tree = d.task_hierarchy(d.RETRIEVE_SUPPLIES)
+        self.assertEqual([t["task"] for t in tree],
+                         ["retrieve_supplies", "prepare_resources", "reach_island",
+                          "return_to_camp", "go_to_riverbank"])
+        reach = next(t for t in tree if t["task"] == "reach_island")
+        self.assertEqual([m["name"] for m in reach["methods"]][3:],
+                         ["build_new_raft", "repair_and_cross_bridge"])
+
+    def test_bridge_hierarchy_reuses_shared_tasks(self):
+        tasks = [t["task"] for t in d.task_hierarchy(d.REPAIR_BRIDGE_AND_RETURN)]
+        self.assertIn("ensure_bridge_usable", tasks)
+        self.assertNotIn("reach_island", tasks)

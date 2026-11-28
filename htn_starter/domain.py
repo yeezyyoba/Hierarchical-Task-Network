@@ -385,3 +385,28 @@ def check_methods_are_valid(methods: dict[str, list[Method]] | None = None) -> N
                         problems.append(f"{method.name!r} uses unknown subtask {sub!r}")
     if problems:
         raise DomainError("; ".join(problems))
+
+
+def task_hierarchy(root: str, methods: dict[str, list[Method]] | None = None) -> list[dict]:
+    """Compound tasks reachable from `root`, in breadth-first order, with their methods.
+
+    Used by the viewer to draw the task tree. Methods are scanned last to
+    first, so the main method (listed last, e.g. full_trip) sets the order:
+    prepare, reach, return. Only HTNMethod subtasks are followed; plain-function
+    methods are listed with no fixed subtasks.
+    """
+    methods = METHODS if methods is None else methods
+    order, queue = [], [root]
+    while queue:
+        task = queue.pop(0)
+        if task in order or task not in methods:
+            continue
+        order.append(task)
+        for method in reversed(methods[task]):
+            for sub in getattr(method, "subtasks", ()):
+                if sub in methods and sub not in order:
+                    queue.append(sub)
+    return [{"task": task,
+             "methods": [{"name": method_name(m), "subtasks": list(getattr(m, "subtasks", ()))}
+                         for m in methods[task]]}
+            for task in order]

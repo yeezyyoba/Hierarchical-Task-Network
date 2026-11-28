@@ -8,6 +8,7 @@ Endpoints:
     GET  /                 the viewer page
     GET  /api/scenarios    every scenario with its id and mission
     GET  /api/actions      the primitive actions the player can try
+    GET  /api/hierarchy?mission=NAME   the task tree for a mission
     POST /api/plan         run the planner and return every event
     POST /api/act          apply one action to a state (Play mode)
 """
@@ -16,9 +17,11 @@ import json
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from .actions import ACTIONS, ActionError, apply_action
 from .event_recorder import record_planning_run, state_from_dict, state_to_dict
+from .domain import task_hierarchy
 from .missions import MISSIONS
 from .scenario_catalog import catalog_as_data, find_scenario
 
@@ -66,6 +69,12 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
             self.send_json(200, catalog_as_data())
         elif self.path == "/api/actions":
             self.send_json(200, sorted(ACTIONS))
+        elif self.path.startswith("/api/hierarchy"):
+            name = parse_qs(urlparse(self.path).query).get("mission", ["retrieve_supplies"])[0]
+            if name not in MISSIONS:
+                self.send_json(400, {"error": f"unknown mission: {name!r}"})
+            else:
+                self.send_json(200, task_hierarchy(MISSIONS[name].task))
         else:
             self.send_json(404, {"error": "not found"})
 

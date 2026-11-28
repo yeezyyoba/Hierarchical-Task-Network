@@ -76,3 +76,13 @@ class ViewerServerTests(unittest.TestCase):
         self.assertEqual(self.post("/api/nothing", {})[0], 404)
         with self.assertRaises(urllib.error.HTTPError):
             self.get("/../pyproject.toml")
+
+    def test_hierarchy_for_each_mission(self):
+        status, body = self.get("/api/hierarchy?mission=retrieve_supplies")
+        tasks = [t["task"] for t in json.loads(body)]
+        self.assertEqual(tasks[0], "retrieve_supplies")
+        self.assertIn("reach_island", tasks)
+        _, body = self.get("/api/hierarchy?mission=repair_bridge_and_return")
+        self.assertIn("ensure_bridge_usable", [t["task"] for t in json.loads(body)])
+        with self.assertRaises(urllib.error.HTTPError):
+            self.get("/api/hierarchy?mission=nope")
