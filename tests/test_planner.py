@@ -326,6 +326,29 @@ class StatisticsTests(unittest.TestCase):
                 self.assertEqual(self.stats(name).backtracks, 4)
 
 
+class TraceFormatTests(unittest.TestCase):
+    def test_trace_uses_only_the_documented_events(self):
+        _, lines = plan_with_trace(scenario("02_bridge_repair").state)
+        events = {line.strip().split("]")[0] + "]" for line in lines}
+        self.assertLessEqual(events, {"[expand]", "[method]", "[condition_failed]",
+                                      "[backtrack]", "[plan]"})
+
+    def test_trace_starts_with_the_mission_and_ends_with_the_result(self):
+        _, lines = plan_with_trace(scenario("01_working_bridge").state)
+        self.assertEqual(lines[0], "[expand] retrieve_supplies")
+        self.assertTrue(lines[-1].startswith("[plan] FOUND (5 actions)"))
+
+    def test_indentation_follows_the_hierarchy(self):
+        _, lines = plan_with_trace(scenario("01_working_bridge").state)
+        top = lines[first_index(lines, "[expand] reach_island")]
+        inner = lines[first_index(lines, "[expand] go_to_riverbank")]
+        self.assertLess(len(top) - len(top.lstrip()), len(inner) - len(inner.lstrip()))
+
+    def test_rejected_methods_carry_a_reason(self):
+        _, lines = plan_with_trace(scenario("07_existing_raft").state)
+        self.assertNotEqual(first_index(lines, "cross_usable_bridge: bridge is broken"), -1)
+
+
 class PendingFeatureTests(unittest.TestCase):
     @unittest.skip('TODO: implement greedy comparison using the same method order')
     def test_greedy_comparison(self):
