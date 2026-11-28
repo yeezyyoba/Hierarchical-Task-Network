@@ -130,12 +130,12 @@ class _SearchLimitHit(Exception):
 
 class _HTNSearch:
     def __init__(self, methods: dict[str, list[Method]], limits: SearchLimits,
-                 trace: Trace, commit_to_first_method: bool = False):
+                 trace: Trace, greedy: bool = False):
         self.methods = methods
         self.limits = limits
         self.trace = trace
         # Greedy mode: keep the first applicable method even if it fails later.
-        self.greedy = commit_to_first_method
+        self.greedy = greedy
         self.stats = SearchStats()
 
     def solve_tasks(self, state: State, tasks: tuple[_PendingTask, ...]):
@@ -242,7 +242,7 @@ def check_tasks_are_known(tasks, methods: dict[str, list[Method]]) -> None:
 def plan_with_details(state: State, tasks: list[str], trace: Trace | None = None, *,
                   methods: dict[str, list[Method]] | None = None,
                   limits: SearchLimits | None = None,
-                  commit_to_first_method: bool = False) -> PlanOutcome:
+                  greedy: bool = False) -> PlanOutcome:
     """Plan and report the status, plan, final simulated state and statistics.
 
     Never raises SearchLimitReached: a stopped search is reported as
@@ -250,14 +250,14 @@ def plan_with_details(state: State, tasks: list[str], trace: Trace | None = None
     UnknownTaskError, because those are mistakes by the caller, not planning
     results.
 
-    With commit_to_first_method=True the search keeps the first applicable
+    With greedy=True the search keeps the first applicable
     method for every compound task and never tries another one (greedy).
     """
     methods = METHODS if methods is None else methods
     limits = SearchLimits() if limits is None else limits
     trace = Trace() if trace is None else trace
     names = check_planner_inputs(state, tasks, methods)
-    search = _HTNSearch(methods, limits, trace, commit_to_first_method)
+    search = _HTNSearch(methods, limits, trace, greedy)
     try:
         found = search.solve_tasks(state, tuple(_PendingTask(t, 0) for t in names))
     except _SearchLimitHit as hit:
@@ -266,7 +266,7 @@ def plan_with_details(state: State, tasks: list[str], trace: Trace | None = None
         return PlanOutcome(Status.LIMIT_REACHED, None, None, search.stats, reason,
                            hit.limit, hit.value)
     if found is None:
-        if commit_to_first_method:
+        if greedy:
             trace.record("plan", "FAILED: the greedy choices led to a dead end; returning None")
         else:
             trace.record("plan", "FAILED: no method combination works; returning None")

@@ -17,7 +17,7 @@ def greedy_plan_with_details(state: State, tasks: list[str], trace: Trace | None
                          limits: SearchLimits | None = None) -> PlanOutcome:
     """Greedy counterpart of planner.plan_with_details."""
     return plan_with_details(state, tasks, trace, methods=methods, limits=limits,
-                         commit_to_first_method=True)
+                         greedy=True)
 
 
 def greedy_plan(state: State, tasks: list[str], trace: Trace, *,

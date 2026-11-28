@@ -48,7 +48,7 @@ def run_scenario(scenario: Scenario, mission: Mission = SUPPLIES, *,
     """
     report = RunReport(scenario, Trace())
     outcome = plan_with_details(scenario.state, [mission.task], report.trace, limits=limits,
-                            commit_to_first_method=greedy)
+                            greedy=greedy)
     report.outcome = outcome
     if outcome.status is Status.LIMIT_REACHED:
         report.message = (f"Search stopped: {outcome.reason}. "
