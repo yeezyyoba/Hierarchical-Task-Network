@@ -114,6 +114,7 @@ class _Search:
         if not tasks:
             return [], state
         head, rest = tasks[0], tasks[1:]
+        self.stats.deepest_level = max(self.stats.deepest_level, head.depth)
         if head.task in METHODS:
             return self._expand(state, head, rest)
         if head.task not in ACTIONS:
@@ -126,8 +127,10 @@ class _Search:
         try:
             after = apply_action(state, head.task)
         except ActionError as exc:
+            self.stats.actions_rejected += 1
             self.trace.record("condition_failed", f"action {exc}", head.depth)
             return None
+        self.stats.actions_simulated += 1
         self.trace.record("expand", f"action {head.task} -> ok", head.depth)
         found = self.run(after, rest)
         if found is None:
@@ -136,10 +139,12 @@ class _Search:
         return [head.task, *steps], final
 
     def _expand(self, state: State, head: _Pending, rest: tuple[_Pending, ...]):
+        self.stats.expansions += 1
         self.trace.record("expand", head.task, head.depth)
         for method in METHODS[head.task]:
             subtasks = method(state)
             if subtasks is None:
+                self.stats.methods_rejected += 1
                 self.trace.record("condition_failed",
                                   f"{head.task}.{method_name(method)}: "
                                   f"{method_blocker(method, state)}", head.depth + 1)
@@ -153,6 +158,7 @@ class _Search:
             found = self.run(state, children + rest)
             if found is not None:
                 return found
+            self.stats.backtracks += 1
             # `state` is the unchanged state from before this method was tried,
             # so moving on to the next method is all it takes to undo the branch.
             self.trace.record("backtrack",
