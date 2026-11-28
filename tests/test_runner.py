@@ -129,3 +129,9 @@ class RunnerTests(unittest.TestCase):
         code, output = run_cli("--all", "--greedy")
         self.assertEqual(code, 1)
         self.assertIn("5/7 scenarios behaved as expected", output)
+
+    def test_compare_prints_both_planners(self):
+        code, output = run_cli("--compare")
+        self.assertEqual(code, 0)
+        self.assertIn("Results differ in 2 of 7 scenarios: 02_bridge_repair, 05_camp_store",
+                      output)

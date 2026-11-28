@@ -10,6 +10,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
+from .compare import compare_scenario, comparison_table
 from .planner import PlanOutcome, SearchLimits, Status, plan_detailed
 from .results import markdown_table, row_from_report, summary_line, text_table
 from .scenarios import Scenario, load_scenario
@@ -125,6 +126,20 @@ def run_directory(directory: Path, limits: SearchLimits, *, markdown: bool = Fal
     return combined_exit_code(reports)
 
 
+def compare_directory(directory: Path, limits: SearchLimits, *, markdown: bool = False) -> int:
+    """Print HTN and greedy results side by side for every scenario."""
+    paths = sorted(directory.glob("*.json"))
+    if not paths:
+        print(f"Scenario error: no .json scenarios in {directory}")
+        return EXIT_PROBLEM
+    rows = [compare_scenario(load_scenario(p), limits=limits) for p in paths]
+    print(comparison_table(rows, markdown=markdown))
+    differ = [r.name for r in rows if not r.same_result]
+    print(f"\nResults differ in {len(differ)} of {len(rows)} scenarios"
+          + (f": {', '.join(differ)}" if differ else ""))
+    return EXIT_OK
+
+
 def combined_exit_code(reports: list[RunReport]) -> int:
     codes = {r.exit_code for r in reports}
     if EXIT_PROBLEM in codes:
@@ -148,6 +163,8 @@ def main() -> int:
                         help="with --all, save one trace file per scenario in DIR")
     parser.add_argument("--greedy", action="store_true",
                         help="use the greedy baseline (same method order, no backtracking)")
+    parser.add_argument("--compare", action="store_true",
+                        help="compare HTN and greedy on every scenario in a table")
     parser.add_argument("-q", "--quiet", action="store_true", help="hide the planning trace")
     parser.add_argument("--stats", action="store_true", help="print search statistics")
     parser.add_argument("--trace-out", type=Path, metavar="FILE",
@@ -157,6 +174,9 @@ def main() -> int:
         limits = SearchLimits(args.max_depth, args.max_expansions)
     except ValueError as exc:
         parser.error(str(exc))
+    if args.compare:
+        directory = args.scenario if args.scenario.is_dir() else PUBLIC_DIR
+        return compare_directory(directory, limits, markdown=args.markdown)
     if args.all or args.scenario.is_dir():
         return run_directory(PUBLIC_DIR if args.all else args.scenario, limits,
                              markdown=args.markdown, trace_dir=args.trace_dir,
