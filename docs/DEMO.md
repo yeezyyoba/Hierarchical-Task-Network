@@ -15,4 +15,16 @@ runs steps 1 to 7 in one go (`--pause` waits for Enter between steps).
 | 4:15 | Extra scenarios | `make extra` | "Twelve more cases, each explained; two more rope traps where greedy fails." |
 | 4:45 | Wrap up | | "Plans are always validated by replay; failures are `None`, never partial plans." |
 
+## With the visual viewer
+
+`make viewer` opens the page on scenario 02. Suggested use in the demo:
+
+1. Press Play at speed 3 and let it run to the FAIL line (collect_supplies, no rope). Pause.
+2. Point at the map (raft built, rope 0), then press the right arrow once: BACKTRACK,
+   and the map and inventory jump back to 2 wood, 1 rope, no raft.
+3. Play to the end, then press "Carry out the plan".
+4. Switch to Greedy and press End: it stops after the raft and returns None.
+
+If the browser misbehaves, the command-line steps above show the same thing.
+
 For the live change, see [LIVE_CHANGE.md](LIVE_CHANGE.md).

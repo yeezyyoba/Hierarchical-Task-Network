@@ -24,6 +24,10 @@ htn_starter/
   results_table.py      results tables
   results_page.py       generates docs/RESULTS.md
   demo_walkthrough.py   scripted demo
+  viewer.py             local server for the visual viewer
+  viewer_page/          the viewer page (map, task tree, live event log)
+  event_recorder.py     planner events as JSON for the viewer
+  scenario_catalog.py   all 23 scenarios with safe ids
   world.py, actions.py, scenarios.py, trace.py, validation.py, demo.py   (starter)
 scenarios/              7 public cases, extra/ (12), bridge_mission/ (4)
 tests/                  131 tests
@@ -77,6 +81,25 @@ python3 -m htn_starter.runner --all --trace-dir out/traces  # one trace file eac
 
 Exit codes: `0` validated success or expected failure, `1` bad input or a
 result that disagrees with the scenario, `3` search limit reached.
+
+## Visual viewer
+
+```sh
+make viewer        # or: python3 -m htn_starter.viewer
+```
+
+Opens a local page (nothing to install) that replays the real planner step by
+step: a map of camp, riverbank and island, the inventory, the task tree with
+each method coloured by what the planner did with it, and a live event log
+(EXPAND, SKIP, TRY, ACTION, FAIL, BACKTRACK, RESULT). Play, pause, step, or
+click any log line to jump to that moment; switch between HTN and greedy; after
+a plan is found, "Carry out the plan" runs it through the real action rules.
+
+![Viewer at the backtrack in scenario 02](docs/images/viewer-backtrack.png)
+
+The page has no planning logic. The planner reports every step through an
+event listener (`plan_with_details(on_event=...)`), and the server in
+`htn_starter/viewer.py` sends those events to the page.
 
 ## Extra scenarios
 
