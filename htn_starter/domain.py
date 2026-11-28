@@ -219,10 +219,17 @@ build_new_raft = HTNMethod(
     subtasks=(GO_TO_RIVERBANK, "build_raft", "cross_raft"),
 )
 
+repair_and_cross_bridge = HTNMethod(
+    name="repair_and_cross_bridge",
+    task=REACH_ISLAND,
+    requirements=(not_at("island"), bridge_broken(), wood_at_least(2)),
+    subtasks=(GO_TO_RIVERBANK, "repair_bridge", "cross_bridge"),
+)
+
 METHODS: dict[str, list[Method]] = {
     RETRIEVE_SUPPLIES: [mission_complete, return_with_supplies, full_trip],
     PREPARE_RESOURCES: [gather_at_camp, walk_back_and_gather, skip_preparation],
-    REACH_ISLAND: [already_on_island, cross_usable_bridge, use_existing_raft, build_new_raft],
+    REACH_ISLAND: [already_on_island, cross_usable_bridge, use_existing_raft, build_new_raft, repair_and_cross_bridge],
     GO_TO_RIVERBANK: [already_at_riverbank, walk_from_camp],
     RETURN_TO_CAMP: [],
 }
