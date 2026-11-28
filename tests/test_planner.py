@@ -4,7 +4,10 @@ Successful plans are always replayed with the independent validator, and
 failure is always checked with `is None`, never with truthiness.
 """
 import unittest
+from dataclasses import asdict
 
+from htn_starter.planner import plan, plan_detailed
+from htn_starter.trace import Trace
 from htn_starter.validation import PlanValidationError, validate_plan
 from htn_starter.world import State
 
@@ -144,6 +147,30 @@ class PlannerContractTests(unittest.TestCase):
         self.assertEqual(result, [])
         self.assertEqual(validate_plan(done, result), done)
         self.assertNotEqual(first_index(lines, "retrieve_supplies.mission_complete"), -1)
+
+
+class InputPreservationTests(unittest.TestCase):
+    def test_start_state_is_unchanged(self):
+        for _, case in public_scenarios():
+            before = asdict(case.state)
+            plan_with_trace(case.state)
+            self.assertEqual(asdict(case.state), before)
+
+    def test_task_list_is_not_mutated(self):
+        tasks = ["retrieve_supplies"]
+        plan(scenario("02_bridge_repair").state, tasks, Trace())
+        self.assertEqual(tasks, ["retrieve_supplies"])
+
+    def test_planning_twice_gives_the_same_answer(self):
+        state = scenario("05_camp_store").state
+        self.assertEqual(plan_with_trace(state)[0], plan_with_trace(state)[0])
+
+    def test_failed_branches_do_not_leak_into_the_final_state(self):
+        outcome = plan_detailed(scenario("02_bridge_repair").state, ["retrieve_supplies"])
+        self.assertEqual(outcome.final_state.rope, 1)
+        self.assertIsNone(outcome.final_state.raft_location)
+        self.assertEqual(outcome.final_state,
+                         validate_plan(scenario("02_bridge_repair").state, outcome.plan))
 
 
 class PendingFeatureTests(unittest.TestCase):
