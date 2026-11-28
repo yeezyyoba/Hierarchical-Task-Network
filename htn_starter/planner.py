@@ -24,7 +24,7 @@ Return values of plan():
 from dataclasses import dataclass
 from enum import Enum
 
-from .actions import ActionError, apply_action
+from .actions import ACTIONS, ActionError, apply_action
 from .domain import METHODS, method_blocker, method_name
 from .trace import Trace
 from .world import State
@@ -161,11 +161,34 @@ class _Search:
         return None
 
 
+def _check_inputs(state: State, tasks) -> tuple[str, ...]:
+    if not isinstance(state, State):
+        raise TypeError("state must be a State")
+    if isinstance(tasks, str) or not isinstance(tasks, (list, tuple)):
+        raise TypeError("tasks must be a list of task names")
+    for task in tasks:
+        if not isinstance(task, str):
+            raise TypeError(f"task names must be strings, got {task!r}")
+    _check_known(tasks)
+    return tuple(tasks)
+
+
+def _check_known(tasks) -> None:
+    for task in tasks:
+        if task not in ACTIONS and task not in METHODS:
+            raise UnknownTaskError(f"unknown task: {task!r}")
+
+
 def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None) -> PlanOutcome:
-    """Plan and report the status, plan, final simulated state and statistics."""
+    """Plan and report the status, plan, final simulated state and statistics.
+
+    Invalid input raises TypeError or UnknownTaskError, because those are
+    mistakes by the caller, not planning results.
+    """
     trace = Trace() if trace is None else trace
+    names = _check_inputs(state, tasks)
     search = _Search(trace)
-    found = search.run(state, tuple(_Pending(t, 0) for t in tasks))
+    found = search.run(state, tuple(_Pending(t, 0) for t in names))
     if found is None:
         return PlanOutcome(Status.FAILURE, None, None, search.stats,
                            "every applicable method was tried")
