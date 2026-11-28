@@ -163,9 +163,16 @@ walk_back_and_gather = HTNMethod(
     subtasks=("move_to_camp", "gather_materials"),
 )
 
+skip_preparation = HTNMethod(
+    name="skip_preparation",
+    task=PREPARE_RESOURCES,
+    requirements=(),
+    subtasks=(),
+)
+
 METHODS: dict[str, list[Method]] = {
     RETRIEVE_SUPPLIES: [mission_complete, return_with_supplies, full_trip],
-    PREPARE_RESOURCES: [gather_at_camp, walk_back_and_gather],
+    PREPARE_RESOURCES: [gather_at_camp, walk_back_and_gather, skip_preparation],
     REACH_ISLAND: [],
     GO_TO_RIVERBANK: [],
     RETURN_TO_CAMP: [],
