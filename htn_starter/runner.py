@@ -1,7 +1,11 @@
-"""CLI for the unfinished HTN planner and independent plan validation."""
+"""CLI for the HTN planner and independent plan validation.
+
+Exit codes: 0 validated success or expected failure, 1 invalid input, invalid
+plan or a result that disagrees with the scenario, 3 search limit reached.
+"""
 import argparse
 from pathlib import Path
-from .planner import plan
+from .planner import SearchLimitReached, plan
 from .scenarios import load_scenario
 from .trace import Trace
 from .validation import PlanValidationError, validate_plan
@@ -24,10 +28,9 @@ def main() -> int:
     trace = Trace()
     try:
         result = plan(scenario.state, ["retrieve_supplies"], trace)
-    except NotImplementedError as exc:
-        print(f"\nUNFINISHED — {exc}")
-        print("Simulator is ready. Passing simulator tests does not verify the unfinished planner.")
-        return 2
+    except SearchLimitReached as exc:
+        print(f"\nSearch stopped: {exc}. This is not proof that no plan exists.")
+        return 3
     finally:
         print(f"\nPlanning trace:\n{trace.render()}")
     if result is None:
