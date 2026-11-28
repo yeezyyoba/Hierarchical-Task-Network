@@ -19,12 +19,28 @@ make run    # plan the default scenario
 make demo   # manual simulator demo (no planner)
 ```
 
+## Tests
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+| File | What it checks |
+| --- | --- |
+| `tests/test_simulator.py` | the instructor's simulator tests (unchanged) |
+| `tests/test_domain.py` | method conditions and the method registry |
+| `tests/test_planner.py` | public scenarios, exact plans, backtracking, the `[]`/`None` contract, unchanged input, unknown tasks, cycles and search limits |
+| `tests/test_runner.py` | the command-line runner and its exit codes |
+
+Every successful plan in the tests is replayed with the independent
+validator, and failure is always checked with `is None`.
+
 ## Roadmap
 
 - [x] Project setup
 - [x] Task hierarchy and methods ([docs/HIERARCHY.md](docs/HIERARCHY.md))
 - [x] Recursive planner with backtracking and search limits ([docs/ALGORITHM.md](docs/ALGORITHM.md))
-- [ ] Planner tests and decision traces
+- [x] Planner tests and decision traces
 - [ ] Greedy planner comparison
 - [ ] Second mission: `repair_bridge_and_return`
 - [ ] Extra scenarios with explained outcomes
