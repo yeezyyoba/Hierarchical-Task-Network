@@ -23,7 +23,7 @@ make demo   # manual simulator demo (no planner)
 
 - [x] Project setup
 - [x] Task hierarchy and methods ([docs/HIERARCHY.md](docs/HIERARCHY.md))
-- [ ] Recursive planner with backtracking and search limits
+- [x] Recursive planner with backtracking and search limits ([docs/ALGORITHM.md](docs/ALGORITHM.md))
 - [ ] Planner tests and decision traces
 - [ ] Greedy planner comparison
 - [ ] Second mission: `repair_bridge_and_return`
