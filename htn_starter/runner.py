@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .compare import compare_scenario, comparison_table
+from .missions import MISSIONS, SUPPLIES, Mission
 from .planner import PlanOutcome, SearchLimits, Status, plan_detailed
 from .results import markdown_table, row_from_report, summary_line, text_table
 from .scenarios import Scenario, load_scenario
@@ -38,14 +39,15 @@ class RunReport:
     exit_code: int = EXIT_OK
 
 
-def run_scenario(scenario: Scenario, tasks: tuple[str, ...] = ("retrieve_supplies",), *,
+def run_scenario(scenario: Scenario, mission: Mission = SUPPLIES, *,
                  limits: SearchLimits | None = None, greedy: bool = False) -> RunReport:
     """Plan a scenario, validate any plan, and compare with its expectation.
 
+    The mission decides the top-level task and the goal the validator checks.
     With greedy=True the greedy baseline plans instead of the HTN planner.
     """
     report = RunReport(scenario, Trace())
-    outcome = plan_detailed(scenario.state, list(tasks), report.trace, limits=limits,
+    outcome = plan_detailed(scenario.state, [mission.task], report.trace, limits=limits,
                             commit_to_first_method=greedy)
     report.outcome = outcome
     if outcome.status is Status.LIMIT_REACHED:
@@ -60,7 +62,7 @@ def run_scenario(scenario: Scenario, tasks: tuple[str, ...] = ("retrieve_supplie
         return report
     report.plan = result
     try:
-        report.final_state = validate_plan(scenario.state, result)
+        report.final_state = validate_plan(scenario.state, result, goal=mission.goal)
     except PlanValidationError as exc:
         report.message = f"Invalid plan: {exc}"
         report.exit_code = EXIT_PROBLEM
@@ -104,7 +106,8 @@ def save_trace(report: RunReport, path: Path) -> None:
 
 
 def run_directory(directory: Path, limits: SearchLimits, *, markdown: bool = False,
-                  trace_dir: Path | None = None, greedy: bool = False) -> int:
+                  trace_dir: Path | None = None, greedy: bool = False,
+                  mission: Mission = SUPPLIES) -> int:
     """Run every *.json scenario in a directory and print a results table."""
     paths = sorted(directory.glob("*.json"))
     if not paths:
@@ -113,7 +116,8 @@ def run_directory(directory: Path, limits: SearchLimits, *, markdown: bool = Fal
     reports = []
     for path in paths:
         try:
-            reports.append(run_scenario(load_scenario(path), limits=limits, greedy=greedy))
+            reports.append(run_scenario(load_scenario(path), mission, limits=limits,
+                                        greedy=greedy))
         except (OSError, ValueError, TypeError) as exc:
             print(f"Scenario error in {path.name}: {exc}")
             return EXIT_PROBLEM
@@ -161,6 +165,8 @@ def main() -> int:
                         help="with --all, print the results table as Markdown")
     parser.add_argument("--trace-dir", type=Path, metavar="DIR",
                         help="with --all, save one trace file per scenario in DIR")
+    parser.add_argument("--mission", choices=sorted(MISSIONS), default=SUPPLIES.name,
+                        help="which mission to plan (default retrieve_supplies)")
     parser.add_argument("--greedy", action="store_true",
                         help="use the greedy baseline (same method order, no backtracking)")
     parser.add_argument("--compare", action="store_true",
@@ -180,13 +186,16 @@ def main() -> int:
     if args.all or args.scenario.is_dir():
         return run_directory(PUBLIC_DIR if args.all else args.scenario, limits,
                              markdown=args.markdown, trace_dir=args.trace_dir,
-                             greedy=args.greedy)
+                             greedy=args.greedy, mission=MISSIONS[args.mission])
     try:
         scenario = load_scenario(args.scenario)
     except (OSError, ValueError, TypeError) as exc:
         print(f"Scenario error: {exc}")
         return EXIT_PROBLEM
-    report = run_scenario(scenario, limits=limits, greedy=args.greedy)
+    mission = MISSIONS[args.mission]
+    report = run_scenario(scenario, mission, limits=limits, greedy=args.greedy)
+    if mission is not SUPPLIES:
+        print(f"Mission: {mission.name} ({mission.description})")
     if args.greedy:
         print("Planner: greedy baseline (never revisits an earlier method choice)")
     print_report(report, show_trace=not args.quiet, show_stats=args.stats)

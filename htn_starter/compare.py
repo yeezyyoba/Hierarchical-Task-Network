@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from .greedy import greedy_plan_detailed
+from .missions import SUPPLIES, Mission
 from .planner import PlanOutcome, SearchLimits, Status, plan_detailed
 from .scenarios import Scenario
 
@@ -18,10 +19,10 @@ class Comparison:
         return self.htn.status is self.greedy.status and self.htn.plan == self.greedy.plan
 
 
-def compare_scenario(scenario: Scenario, tasks: tuple[str, ...] = ("retrieve_supplies",), *,
+def compare_scenario(scenario: Scenario, mission: Mission = SUPPLIES, *,
                      limits: SearchLimits | None = None) -> Comparison:
-    htn = plan_detailed(scenario.state, list(tasks), limits=limits)
-    greedy = greedy_plan_detailed(scenario.state, list(tasks), limits=limits)
+    htn = plan_detailed(scenario.state, [mission.task], limits=limits)
+    greedy = greedy_plan_detailed(scenario.state, [mission.task], limits=limits)
     return Comparison(scenario.name, scenario.expected_solvable, htn, greedy)
 
 
