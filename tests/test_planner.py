@@ -1,14 +1,32 @@
-"""TODO: remove skips as you implement these acceptance tests.
-Passing simulator tests does not verify HTN planning.
+"""Planner acceptance tests.
+
+Successful plans are always replayed with the independent validator, and
+failure is always checked with `is None`, never with truthiness.
 """
 import unittest
 
+from htn_starter.validation import validate_plan
 
-class PlannerTests(unittest.TestCase):
-    @unittest.skip('TODO: implement planner and test all seven public scenarios')
+from tests.helpers import plan_with_trace, public_scenarios
+
+
+class PublicScenarioTests(unittest.TestCase):
     def test_public_scenarios(self):
-        self.fail('Call plan; compare None explicitly; replay successes with validate_plan')
+        cases = public_scenarios()
+        self.assertEqual(len(cases), 7)
+        for path, case in cases:
+            with self.subTest(scenario=path.name):
+                result, _ = plan_with_trace(case.state)
+                if case.expected_solvable:
+                    self.assertIsNotNone(result, "expected a plan")
+                    final = validate_plan(case.state, result)
+                    self.assertEqual(final.location, "camp")
+                    self.assertTrue(final.supplies_collected)
+                else:
+                    self.assertIsNone(result, "expected planning to fail")
 
+
+class PendingFeatureTests(unittest.TestCase):
     @unittest.skip('TODO: implement and test backtracking, with new raft tried first')
     def test_backtracking_trace(self):
         self.fail('Assert failed collection, backtracking, bridge alternative, and valid final plan')
