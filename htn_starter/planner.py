@@ -21,12 +21,32 @@ Return values of plan():
     None                 -> every method was tried and none worked
     SearchLimitReached   -> raised when the search safeguard stopped the search
 """
+from dataclasses import dataclass
+
 from .trace import Trace
 from .world import State
 
 
 class UnknownTaskError(ValueError):
     """A task is neither a primitive action nor a compound task with methods."""
+
+
+@dataclass(frozen=True)
+class SearchLimits:
+    """Safeguards that stop a runaway search.
+
+    max_depth: deepest level of task decomposition allowed.
+    max_expansions: total compound-task expansions allowed in one search.
+    """
+
+    max_depth: int = 40
+    max_expansions: int = 5_000
+
+    def __post_init__(self):
+        for name in ("max_depth", "max_expansions"):
+            value = getattr(self, name)
+            if type(value) is not int or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
 
 
 def plan(state: State, tasks: list[str], trace: Trace) -> list[str] | None:
