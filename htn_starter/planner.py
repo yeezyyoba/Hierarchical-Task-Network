@@ -247,12 +247,16 @@ def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None, *,
         found = search.run(state, tuple(_Pending(t, 0) for t in names))
     except _LimitHit as hit:
         reason = f"search limit reached: {hit.limit} = {hit.value}"
+        trace.record("plan", f"STOPPED: {reason} (this is not a proof of failure)")
         return PlanOutcome(Status.LIMIT_REACHED, None, None, search.stats, reason,
                            hit.limit, hit.value)
     if found is None:
+        trace.record("plan", "FAILED: no method combination works; returning None")
         return PlanOutcome(Status.FAILURE, None, None, search.stats,
                            "every applicable method was tried")
     steps, final = found
+    shown = ", ".join(steps) if steps else "empty plan, nothing to do"
+    trace.record("plan", f"FOUND ({len(steps)} actions): [{shown}]")
     return PlanOutcome(Status.SUCCESS, steps, final, search.stats)
 
 
