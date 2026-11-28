@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HTN planner viewer</title>
+</head>
+<body>
+<h1>HTN planner viewer</h1>
+<p>The server is running. The visual viewer is added in the next phase.</p>
+<p>Scenarios available: <span id="count">loading...</span></p>
+<script>
+fetch('/api/scenarios').then(r => r.json()).then(rows => {
+  document.getElementById('count').textContent = rows.length;
+});
+</script>
+</body>
+</html>
