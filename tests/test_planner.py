@@ -7,7 +7,7 @@ import unittest
 
 from htn_starter.validation import validate_plan
 
-from tests.helpers import plan_with_trace, public_scenarios
+from tests.helpers import plan_with_trace, public_scenarios, scenario
 
 
 class PublicScenarioTests(unittest.TestCase):
@@ -24,6 +24,44 @@ class PublicScenarioTests(unittest.TestCase):
                     self.assertTrue(final.supplies_collected)
                 else:
                     self.assertIsNone(result, "expected planning to fail")
+
+
+class ExpectedPlanTests(unittest.TestCase):
+    """The exact plans document which method the planner chose for each case."""
+
+    EXPECTED = {
+        "01_working_bridge": ["move_to_riverbank", "cross_bridge", "collect_supplies",
+                              "cross_bridge", "move_to_camp"],
+        "02_bridge_repair": ["move_to_riverbank", "repair_bridge", "cross_bridge",
+                             "collect_supplies", "cross_bridge", "move_to_camp"],
+        "03_new_raft": ["move_to_riverbank", "build_raft", "cross_raft", "collect_supplies",
+                        "cross_raft", "move_to_camp"],
+        "05_camp_store": ["gather_materials", "move_to_riverbank", "repair_bridge",
+                          "cross_bridge", "collect_supplies", "cross_bridge", "move_to_camp"],
+        "07_existing_raft": ["move_to_riverbank", "cross_raft", "collect_supplies",
+                             "cross_raft", "move_to_camp"],
+    }
+
+    def test_exact_plans(self):
+        for path, case in public_scenarios():
+            if path.stem not in self.EXPECTED:
+                continue
+            with self.subTest(scenario=path.stem):
+                result, _ = plan_with_trace(case.state)
+                self.assertEqual(result, self.EXPECTED[path.stem])
+
+    def test_alternative_methods_are_chosen_from_the_state(self):
+        chosen = {
+            "01_working_bridge": "reach_island.cross_usable_bridge",
+            "02_bridge_repair": "reach_island.repair_and_cross_bridge",
+            "03_new_raft": "reach_island.build_new_raft",
+            "07_existing_raft": "reach_island.use_existing_raft",
+        }
+        for stem, method in chosen.items():
+            with self.subTest(scenario=stem):
+                _, lines = plan_with_trace(scenario(stem).state)
+                successful = [line for line in lines if "[method] reach_island." in line]
+                self.assertIn(method, successful[-1])
 
 
 class PendingFeatureTests(unittest.TestCase):
