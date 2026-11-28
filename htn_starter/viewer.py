@@ -12,6 +12,7 @@ Endpoints:
     GET  /api/hierarchy?mission=NAME   the task tree for a mission
     POST /api/plan         run the planner and return every event
     POST /api/act          apply one action to a state (Play mode)
+    POST /api/possible_actions   which actions the rules allow in a state
 """
 import argparse
 import json
@@ -98,6 +99,8 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
                 self.send_json(200, handle_plan_request(data))
             elif path == "/api/act":
                 self.send_json(200, handle_act_request(data))
+            elif path == "/api/possible_actions":
+                self.send_json(200, handle_possible_actions_request(data))
             else:
                 self.send_json(404, {"error": "not found"})
         except (ValueError, KeyError, TypeError) as exc:
@@ -133,6 +136,19 @@ def handle_act_request(data: dict) -> dict:
                 "state": state_to_dict(state), "goal_met": mission.goal(state)}
     return {"ok": True, "action": action, "state": state_to_dict(after),
             "goal_met": mission.goal(after)}
+
+
+def handle_possible_actions_request(data: dict) -> list[dict]:
+    """For each action, whether the real preconditions allow it, and if not, why."""
+    state = state_from_dict(data.get("state", {}))
+    rows = []
+    for action in ACTIONS:
+        try:
+            apply_action(state, action)
+            rows.append({"action": action, "ok": True, "reason": ""})
+        except ActionError as exc:
+            rows.append({"action": action, "ok": False, "reason": str(exc).split(": ", 1)[-1]})
+    return rows
 
 
 def make_server(port: int = 8765) -> ThreadingHTTPServer:

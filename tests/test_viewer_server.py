@@ -122,3 +122,14 @@ class ViewerServerTests(unittest.TestCase):
         _, bridge = self.post("/api/act", {"state": near, "action": "move_to_camp",
                                            "mission": "repair_bridge_and_return"})
         self.assertFalse(bridge["goal_met"])
+
+    def test_possible_actions_follow_the_real_preconditions(self):
+        _, rows = self.post("/api/possible_actions", {"state": {"wood": 2, "rope": 1}})
+        allowed = {r["action"] for r in rows if r["ok"]}
+        self.assertEqual(allowed, {"move_to_riverbank"})
+        build = next(r for r in rows if r["action"] == "build_raft")
+        self.assertIn("riverbank", build["reason"])
+        _, rows = self.post("/api/possible_actions",
+                            {"state": {"location": "riverbank", "wood": 2, "rope": 1}})
+        allowed = {r["action"] for r in rows if r["ok"]}
+        self.assertEqual(allowed, {"move_to_camp", "build_raft", "repair_bridge"})
