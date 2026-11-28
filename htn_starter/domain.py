@@ -256,10 +256,24 @@ cross_back_by_raft = HTNMethod(
     subtasks=("cross_raft", "move_to_camp"),
 )
 
+# Methods for each compound task, in the order the planner tries them.
+# Order matters: the first method whose requirements hold is tried first, and
+# later methods are only reached by backtracking.
 METHODS: dict[str, list[Method]] = {
     RETRIEVE_SUPPLIES: [mission_complete, return_with_supplies, full_trip],
     PREPARE_RESOURCES: [gather_at_camp, walk_back_and_gather, skip_preparation],
-    REACH_ISLAND: [already_on_island, cross_usable_bridge, use_existing_raft, build_new_raft, repair_and_cross_bridge],
+    REACH_ISLAND: [
+        already_on_island,
+        cross_usable_bridge,
+        use_existing_raft,
+        build_new_raft,
+        repair_and_cross_bridge,
+    ],
     GO_TO_RIVERBANK: [already_at_riverbank, walk_from_camp],
-    RETURN_TO_CAMP: [already_at_camp, walk_from_riverbank, cross_back_by_bridge, cross_back_by_raft],
+    RETURN_TO_CAMP: [
+        already_at_camp,
+        walk_from_riverbank,
+        cross_back_by_bridge,
+        cross_back_by_raft,
+    ],
 }
