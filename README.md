@@ -22,7 +22,7 @@ make demo   # manual simulator demo (no planner)
 ## Roadmap
 
 - [x] Project setup
-- [ ] Task hierarchy and methods (`htn_starter/domain.py`)
+- [x] Task hierarchy and methods ([docs/HIERARCHY.md](docs/HIERARCHY.md))
 - [ ] Recursive planner with backtracking and search limits
 - [ ] Planner tests and decision traces
 - [ ] Greedy planner comparison
