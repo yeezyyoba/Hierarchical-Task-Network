@@ -4,7 +4,7 @@ For every scenario we pin the exact HTN result and whether greedy agrees.
 """
 import unittest
 
-from htn_starter.greedy import greedy_plan
+from htn_starter.greedy_planner import greedy_plan
 from htn_starter.planner import plan
 from htn_starter.scenarios import load_scenario
 from htn_starter.trace import Trace

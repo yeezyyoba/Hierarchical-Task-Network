@@ -9,7 +9,7 @@ from unittest import mock
 
 from htn_starter import actions, domain
 from htn_starter.actions import require
-from htn_starter.greedy import greedy_plan
+from htn_starter.greedy_planner import greedy_plan
 from htn_starter.planner import plan_with_details
 from htn_starter.trace import Trace
 from htn_starter.validation import validate_plan

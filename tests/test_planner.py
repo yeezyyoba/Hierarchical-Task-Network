@@ -6,7 +6,7 @@ failure is always checked with `is None`, never with truthiness.
 import unittest
 from dataclasses import asdict
 
-from htn_starter.greedy import greedy_plan
+from htn_starter.greedy_planner import greedy_plan
 from htn_starter.planner import (
     SearchLimitReached,
     SearchLimits,

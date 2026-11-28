@@ -1,7 +1,7 @@
 """Side-by-side comparison of the HTN planner and the greedy baseline."""
 from dataclasses import dataclass
 
-from .greedy import greedy_plan_with_details
+from .greedy_planner import greedy_plan_with_details
 from .missions import SUPPLIES, Mission
 from .planner import PlanOutcome, SearchLimits, Status, plan_with_details
 from .scenarios import Scenario

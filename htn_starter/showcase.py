@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .compare import compare_scenario, comparison_table
 from .domain import METHODS, method_name
-from .greedy import greedy_plan_with_details
+from .greedy_planner import greedy_plan_with_details
 from .missions import BRIDGE
 from .planner import SearchLimits, plan_with_details
 from .scenarios import load_scenario

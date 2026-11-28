@@ -1,7 +1,7 @@
 """Greedy baseline: same method order as HTN, but no revisiting of choices."""
 import unittest
 
-from htn_starter.greedy import greedy_plan, greedy_plan_with_details
+from htn_starter.greedy_planner import greedy_plan, greedy_plan_with_details
 from htn_starter.planner import plan
 from htn_starter.trace import Trace
 from htn_starter.validation import validate_plan
