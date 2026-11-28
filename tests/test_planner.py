@@ -6,6 +6,7 @@ failure is always checked with `is None`, never with truthiness.
 import unittest
 
 from htn_starter.validation import validate_plan
+from htn_starter.world import State
 
 from tests.helpers import first_index, plan_with_trace, public_scenarios, scenario
 
@@ -98,6 +99,24 @@ class BacktrackingTests(unittest.TestCase):
         self.assertNotIn("build_raft", self.result)
         self.assertNotIn("cross_raft", self.result)
         self.assertEqual(self.result.count("move_to_riverbank"), 1)
+
+
+class LaterFailureTests(unittest.TestCase):
+    def test_failure_in_return_to_camp_rejects_the_whole_plan(self):
+        # On the island with the supplies but no bridge and no raft here:
+        # nothing can bring the character home, so no partial plan is returned.
+        stranded = State(location="island", rope=1, supplies_collected=True,
+                         raft_location="riverbank")
+        result, lines = plan_with_trace(stranded)
+        self.assertIsNone(result)
+        self.assertNotEqual(first_index(lines, "return_to_camp: no remaining method"), -1)
+
+    def test_every_strategy_is_tried_before_reporting_failure(self):
+        _, lines = plan_with_trace(scenario("04_insufficient_rope").state)
+        self.assertNotEqual(first_index(lines, "[backtrack]", "build_new_raft"), -1)
+        self.assertNotEqual(first_index(lines, "repair_and_cross_bridge: need at least 2 wood"),
+                            -1)
+        self.assertIn("FAILED", lines[-1])
 
 
 class PendingFeatureTests(unittest.TestCase):
