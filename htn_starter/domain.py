@@ -190,6 +190,13 @@ walk_from_camp = HTNMethod(
     subtasks=("move_to_riverbank",),
 )
 
+raft_from_island = HTNMethod(
+    name="raft_from_island",
+    task=GO_TO_RIVERBANK,
+    requirements=(at("island"), raft_at("island")),
+    subtasks=("cross_raft",),
+)
+
 # --- reach_island ------------------------------------------------------------
 
 already_on_island = HTNMethod(
@@ -305,7 +312,7 @@ METHODS: dict[str, list[Method]] = {
         build_new_raft,
         repair_and_cross_bridge,
     ],
-    GO_TO_RIVERBANK: [already_at_riverbank, walk_from_camp],
+    GO_TO_RIVERBANK: [already_at_riverbank, walk_from_camp, raft_from_island],
     RETURN_TO_CAMP: [
         already_at_camp,
         walk_from_riverbank,
