@@ -23,5 +23,8 @@ HTN.api = {
   getHierarchy(mission) { return this.getJSON(`/api/hierarchy?mission=${encodeURIComponent(mission)}`); },
   planScenario(scenarioId, greedy) { return this.postJSON('/api/plan', {scenario_id: scenarioId, greedy}); },
   planFromState(state, mission, greedy) { return this.postJSON('/api/plan', {state, mission, greedy}); },
-  applyAction(state, action) { return this.postJSON('/api/act', {state, action}); },
+  applyAction(state, action, mission = 'retrieve_supplies') {
+    return this.postJSON('/api/act', {state, action, mission});
+  },
+  possibleActions(state) { return this.postJSON('/api/possible_actions', {state}); },
 };
