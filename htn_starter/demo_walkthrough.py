@@ -1,4 +1,7 @@
-"""Scripted walkthrough for the live demo: python3 -m htn_starter.showcase
+"""Scripted walkthrough for the live demo: python3 -m htn_starter.demo_walkthrough
+
+(htn_starter/demo.py is the instructor's manual simulator demo; this file is
+the planner walkthrough.)
 
 Each step prints a short heading, what to look for, and the evidence.
 Run with --pause to wait for Enter between steps.
@@ -24,13 +27,13 @@ def heading(number: int, title: str, look_for: str) -> None:
     print(f"\n{'=' * 72}\n{number}. {title}\n   Look for: {look_for}\n{'=' * 72}")
 
 
-def step_hierarchy() -> None:
+def show_task_hierarchy() -> None:
     heading(1, "The task hierarchy", "compound tasks and their methods, in order")
     for task, methods in METHODS.items():
         print(f"  {task}: " + ", ".join(method_name(m) for m in methods))
 
 
-def step_direct() -> None:
+def show_direct_success() -> None:
     heading(2, "Direct success: scenario 01 (working bridge)",
             "the first applicable method works; no backtracking")
     case = load_scenario(PUBLIC / "01_working_bridge.json")
@@ -38,7 +41,7 @@ def step_direct() -> None:
     print(f"  Plan: {outcome.plan}\n  Backtracks: {outcome.stats.backtracks}")
 
 
-def step_backtracking() -> None:
+def show_backtracking() -> None:
     heading(3, "Backtracking: scenario 02 (the rope trap)",
             "raft chosen, collect fails for lack of rope, state restored, bridge repaired")
     case = load_scenario(PUBLIC / "02_bridge_repair.json")
@@ -55,7 +58,7 @@ def step_backtracking() -> None:
     print(f"\n  Validator replayed the plan. Final state:\n{display(final)}")
 
 
-def step_greedy() -> None:
+def show_greedy_vs_htn() -> None:
     heading(4, "Greedy versus HTN", "same method order; greedy fails only on the rope trap")
     case = load_scenario(PUBLIC / "02_bridge_repair.json")
     greedy = greedy_plan_with_details(case.state, ["retrieve_supplies"])
@@ -64,7 +67,7 @@ def step_greedy() -> None:
     print(comparison_table(rows))
 
 
-def step_impossible() -> None:
+def show_impossible_case() -> None:
     heading(5, "Impossible: scenario 04 (1 wood, 1 rope)",
             "every option tried, then None, never a partial plan")
     case = load_scenario(PUBLIC / "04_insufficient_rope.json")
@@ -72,7 +75,7 @@ def step_impossible() -> None:
     print(f"  Result: {outcome.plan}  ({outcome.reason}; {outcome.stats.backtracks} backtracks)")
 
 
-def step_limits() -> None:
+def show_search_limit() -> None:
     heading(6, "Search safeguard", "a limit stop is reported differently from failure")
     case = load_scenario(PUBLIC / "02_bridge_repair.json")
     outcome = plan_with_details(case.state, ["retrieve_supplies"],
@@ -81,7 +84,7 @@ def step_limits() -> None:
     print("  plan() raises SearchLimitReached here instead of returning None.")
 
 
-def step_second_mission() -> None:
+def show_second_mission() -> None:
     heading(7, "Second mission: repair_bridge_and_return",
             "same planner, new methods and goal")
     for start in (State(bridge_usable=True), State(store_wood=2), State(wood=1)):
@@ -90,8 +93,15 @@ def step_second_mission() -> None:
               f"bridge_usable={start.bridge_usable}: {result}")
 
 
-STEPS = (step_hierarchy, step_direct, step_backtracking, step_greedy, step_impossible,
-         step_limits, step_second_mission)
+STEPS = (
+    show_task_hierarchy,
+    show_direct_success,
+    show_backtracking,
+    show_greedy_vs_htn,
+    show_impossible_case,
+    show_search_limit,
+    show_second_mission,
+)
 
 
 def main() -> int:

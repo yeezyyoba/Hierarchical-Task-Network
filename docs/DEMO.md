@@ -1,12 +1,12 @@
 # Five-minute demo script
 
-Run everything from the project folder. `python3 -m htn_starter.showcase`
+Run everything from the project folder. `python3 -m htn_starter.demo_walkthrough`
 runs steps 1 to 7 in one go (`--pause` waits for Enter between steps).
 
 | Time | Show | Command | Say |
 | --- | --- | --- | --- |
 | 0:00 | Tests pass | `make test` | "All instructor tests plus mine pass; nothing is skipped." |
-| 0:30 | Hierarchy | `python3 -m htn_starter.showcase` (step 1) | "One mission task, broken into prepare, reach island, collect, return. Each compound task has ordered methods with conditions." |
+| 0:30 | Hierarchy | `python3 -m htn_starter.demo_walkthrough` (step 1) | "One mission task, broken into prepare, reach island, collect, return. Each compound task has ordered methods with conditions." |
 | 1:00 | Results table | `make all` | "Seven public scenarios, all as expected. Expansions and backtracks show how much searching each needed." |
 | 1:30 | Backtracking | `python3 -m htn_starter.runner scenarios/02_bridge_repair.json` | Point at: `build_new_raft` chosen → `collect_supplies` fails, no rope → `[backtrack]` with the restored state (2 wood, 1 rope) → `repair_and_cross_bridge` → `FOUND`. |
 | 2:30 | Greedy | `make compare` | "Same method order. Greedy keeps the raft and fails on 02 and 05. Local feasibility is not mission success." |

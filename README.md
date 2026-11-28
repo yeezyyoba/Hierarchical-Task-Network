@@ -30,7 +30,7 @@ instructor's starter project; see [docs/STARTER_BRIEF.md](docs/STARTER_BRIEF.md)
 make test   # run every test
 make all    # run all 7 public scenarios and print a results table
 make run    # plan scenario 02 (the rope trap) with a full trace and statistics
-make showcase  # scripted walkthrough of everything, for the demo
+make walkthrough  # scripted walkthrough of everything, for the demo
 ```
 
 ## Running the planner
@@ -109,7 +109,7 @@ python3 -m unittest discover -s tests -v
 | `tests/test_second_mission.py` | the `repair_bridge_and_return` mission |
 | `tests/test_results_table.py`, `tests/test_results_page.py` | results tables and the generated results page |
 | `tests/test_live_changes.py` | every prediction in the live-change cheat sheet |
-| `tests/test_showcase.py` | the demo walkthrough runs end to end |
+| `tests/test_demo_walkthrough.py` | the demo walkthrough runs end to end |
 | `tests/test_runner.py` | the command-line runner and its exit codes |
 
 Every successful plan in the tests is replayed with the independent

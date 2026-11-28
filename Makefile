@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: help test lint demo run all traces results compare bridge extra showcase report
+.PHONY: help test lint demo run all traces results compare bridge extra walkthrough report
 
 help:
 	@echo "make test     - run all unit tests"
@@ -13,7 +13,7 @@ help:
 	@echo "make compare  - HTN versus greedy on every scenario"
 	@echo "make bridge   - run the second mission's scenarios"
 	@echo "make extra    - run the extra scenarios and compare with greedy"
-	@echo "make showcase - scripted walkthrough for the demo"
+	@echo "make walkthrough - scripted walkthrough for the demo"
 	@echo "make report   - regenerate docs/RESULTS.md"
 
 test:
@@ -47,8 +47,8 @@ extra:
 	$(PYTHON) -m htn_starter.runner scenarios/extra
 	$(PYTHON) -m htn_starter.runner --compare scenarios/extra
 
-showcase:
-	$(PYTHON) -m htn_starter.showcase
+walkthrough:
+	$(PYTHON) -m htn_starter.demo_walkthrough
 
 report:
 	$(PYTHON) -m htn_starter.results_page
