@@ -1,4 +1,6 @@
-# Island supplies: an HTN planning starter project
+# Starter brief (from the instructor)
+
+> Original README supplied with the starter project. Kept unchanged below as the rule sheet for the world and the assignment interfaces.
 
 Python 3.10+ and the standard library only. Run commands from this project directory. No installation, external services, or graphics are needed.
 
