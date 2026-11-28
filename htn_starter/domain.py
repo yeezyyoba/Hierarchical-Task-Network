@@ -36,6 +36,7 @@ decomposition works.
 """
 from dataclasses import dataclass
 from typing import Callable
+from .actions import ACTIONS
 from .world import State
 
 Method = Callable[[State], list[str] | None]
@@ -277,3 +278,24 @@ METHODS: dict[str, list[Method]] = {
         cross_back_by_raft,
     ],
 }
+
+
+def is_primitive(task: str) -> bool:
+    """A primitive task is one of the simulator's actions."""
+    return task in ACTIONS
+
+
+def is_compound(task: str) -> bool:
+    """A compound task has at least one registered method."""
+    return task in METHODS
+
+
+def method_name(method: Method) -> str:
+    return getattr(method, "__name__", repr(method))
+
+
+def method_blocker(method: Method, state: State) -> str:
+    """Explain why a method returned None, as precisely as the method allows."""
+    explain = getattr(method, "blocker", None)
+    reason = explain(state) if callable(explain) else None
+    return reason or "method conditions not met"
