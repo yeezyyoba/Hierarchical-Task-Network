@@ -91,3 +91,8 @@ class ViewerServerTests(unittest.TestCase):
         for bad in ("/viewer.py", "/../viewer.py", "/missing.js", "/Index.CSS", "/a/b.js"):
             with self.subTest(path=bad), self.assertRaises(urllib.error.HTTPError):
                 self.get(bad)
+
+    def test_page_loads_with_a_query_string(self):
+        status, page = self.get("/?scenario=public/02_bridge_repair&planner=greedy")
+        self.assertEqual(status, 200)
+        self.assertIn("HTN planner viewer", page)

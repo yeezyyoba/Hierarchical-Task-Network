@@ -67,17 +67,22 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
         return data
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        url = urlparse(self.path)
+        path = url.path
+        if path in ("/", "/index.html"):
             self.send_page("index.html", "text/html; charset=utf-8")
-        elif PAGE_FILE.match(self.path) and (PAGE_DIR / self.path[1:]).is_file():
-            ext = PAGE_FILE.match(self.path).group(2)
-            self.send_page(self.path[1:], CONTENT_TYPES[ext])
-        elif self.path == "/api/scenarios":
+        elif PAGE_FILE.match(path) and (PAGE_DIR / path[1:]).is_file():
+            ext = PAGE_FILE.match(path).group(2)
+            self.send_page(path[1:], CONTENT_TYPES[ext])
+        elif path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+        elif path == "/api/scenarios":
             self.send_json(200, catalog_as_data())
-        elif self.path == "/api/actions":
+        elif path == "/api/actions":
             self.send_json(200, sorted(ACTIONS))
-        elif self.path.startswith("/api/hierarchy"):
-            name = parse_qs(urlparse(self.path).query).get("mission", ["retrieve_supplies"])[0]
+        elif path == "/api/hierarchy":
+            name = parse_qs(url.query).get("mission", ["retrieve_supplies"])[0]
             if name not in MISSIONS:
                 self.send_json(400, {"error": f"unknown mission: {name!r}"})
             else:
@@ -88,9 +93,10 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             data = self.read_json_body()
-            if self.path == "/api/plan":
+            path = urlparse(self.path).path
+            if path == "/api/plan":
                 self.send_json(200, handle_plan_request(data))
-            elif self.path == "/api/act":
+            elif path == "/api/act":
                 self.send_json(200, handle_act_request(data))
             else:
                 self.send_json(404, {"error": "not found"})
