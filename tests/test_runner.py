@@ -49,3 +49,14 @@ class RunnerTests(unittest.TestCase):
             code, output = run_cli(str(path))
         self.assertEqual(code, 1)
         self.assertIn("failure", output)
+
+    def test_search_limit_exits_three(self):
+        from htn_starter.planner import SearchLimits, plan as real_plan
+
+        def tiny_budget(state, tasks, trace):
+            return real_plan(state, tasks, trace, limits=SearchLimits(max_expansions=2))
+
+        with mock.patch.object(runner, "plan", tiny_budget):
+            code, output = run_cli(str(public_scenarios()[1][0]))
+        self.assertEqual(code, 3)
+        self.assertIn("not proof that no plan exists", output)
