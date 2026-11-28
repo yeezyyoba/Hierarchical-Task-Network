@@ -1,0 +1,42 @@
+"""Extra scenarios in scenarios/extra/, each explained in docs/EXTRA_SCENARIOS.md.
+
+For every scenario we pin the exact HTN result and whether greedy agrees.
+"""
+import unittest
+
+from htn_starter.greedy import greedy_plan
+from htn_starter.planner import plan
+from htn_starter.scenarios import load_scenario
+from htn_starter.trace import Trace
+from htn_starter.validation import validate_plan
+
+from tests.helpers import ROOT
+
+EXTRA_DIR = ROOT / "scenarios" / "extra"
+
+# name -> (expected HTN plan or None, does greedy give the same result?)
+EXPECTED: dict[str, tuple[list[str] | None, bool]] = {
+}
+
+
+class ExtraScenarioTests(unittest.TestCase):
+    def test_every_file_has_an_expectation(self):
+        names = sorted(p.stem for p in EXTRA_DIR.glob("*.json"))
+        self.assertEqual(names, sorted(EXPECTED))
+
+    def test_htn_results(self):
+        for name, (expected, _) in EXPECTED.items():
+            case = load_scenario(EXTRA_DIR / f"{name}.json")
+            with self.subTest(scenario=name):
+                self.assertEqual(case.expected_solvable, expected is not None)
+                result = plan(case.state, ["retrieve_supplies"], Trace())
+                self.assertEqual(result, expected)
+                if result is not None:
+                    validate_plan(case.state, result)
+
+    def test_greedy_agreement(self):
+        for name, (expected, greedy_same) in EXPECTED.items():
+            case = load_scenario(EXTRA_DIR / f"{name}.json")
+            with self.subTest(scenario=name):
+                greedy = greedy_plan(case.state, ["retrieve_supplies"], Trace())
+                self.assertEqual(greedy == expected, greedy_same)
