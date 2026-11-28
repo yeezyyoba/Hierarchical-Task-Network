@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: help test lint demo run all traces results compare bridge extra walkthrough report
+.PHONY: help test lint demo run all traces results compare bridge extra walkthrough report viewer
 
 help:
 	@echo "make test     - run all unit tests"
@@ -15,6 +15,7 @@ help:
 	@echo "make extra    - run the extra scenarios and compare with greedy"
 	@echo "make walkthrough - scripted walkthrough for the demo"
 	@echo "make report   - regenerate docs/RESULTS.md"
+	@echo "make viewer   - open the visual planner viewer in the browser"
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v
@@ -52,3 +53,6 @@ walkthrough:
 
 report:
 	$(PYTHON) -m htn_starter.results_page
+
+viewer:
+	$(PYTHON) -m htn_starter.viewer

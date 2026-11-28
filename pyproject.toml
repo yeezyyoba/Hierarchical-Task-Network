@@ -19,6 +19,9 @@ dependencies = []
 [tool.setuptools.packages.find]
 include = ["htn_starter*"]
 
+[tool.setuptools.package-data]
+htn_starter = ["viewer_page/*"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"
