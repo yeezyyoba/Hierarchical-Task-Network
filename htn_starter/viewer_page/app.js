@@ -1,8 +1,10 @@
 // app.js: wires the page together. Every plan and every state comes from the server.
 (() => {
   const $ = (id) => document.getElementById(id);
-  const view = {scenarios: [], hierarchy: [], greedy: false, scenarioId: null, executing: false};
+  const view = {scenarios: [], hierarchy: [], greedy: false, scenarioId: null, executing: false,
+                mode: 'watch'};
   const player = new HTN.Playback(refresh);
+  let play = null;
 
   function previousState(index) {
     return index <= 0 ? player.run.start_state : player.stateAt(index - 1);
@@ -59,7 +61,7 @@
 
   function refresh() {
     const run = player.run;
-    if (!run) return;
+    if (!run || view.mode !== 'watch') return;
     const i = player.index;
     const state = player.stateAt();
     HTN.mapView.draw(state);
@@ -117,6 +119,43 @@
     view.hierarchy = await HTN.api.getHierarchy(run.mission);
     $('mission-label').textContent = `Mission: ${run.mission}`;
     player.load(run);
+    play.start(run.start_state, run.mission);
+    if (view.mode === 'play') showPlayStart();
+  }
+
+  function showPlayStart() {
+    play.setGoal(false);
+    play.setCaption('Your turn: use the buttons (or keys 1 to 8). Green buttons are allowed right now.', 'expand');
+    play.render(null);
+  }
+
+  // Watch mode replays the planner; Play mode lets you move the character yourself.
+  function setMode(mode) {
+    view.mode = mode;
+    const playing = mode === 'play';
+    player.pause();
+    $('mode-watch').classList.toggle('active', !playing);
+    $('mode-play').classList.toggle('active', playing);
+    $('watch-controls').hidden = playing;
+    $('result').hidden = playing;
+    $('play-controls').hidden = !playing;
+    document.querySelector('.tree-panel').hidden = playing;
+    $('event-log').hidden = playing;
+    $('play-log').hidden = !playing;
+    $('log-title').textContent = playing ? 'Your moves and the planner' : 'Live event log';
+    $('log-hint').textContent = playing
+      ? 'Every move is checked against the real action rules.'
+      : 'Click a line to jump to that moment.';
+    document.querySelector('.segmented').hidden = playing;
+    if (playing) showPlayStart();
+    else refresh();
+  }
+
+  async function watchRunFromPlay(run) {
+    view.hierarchy = await HTN.api.getHierarchy(run.mission);
+    player.load(run);
+    setMode('watch');
+    $('mission-label').textContent = `Mission: ${run.mission} (planning from your Play position)`;
   }
 
   function setPlanner(greedy) {
@@ -128,6 +167,24 @@
 
   async function start() {
     HTN.mapView.mount($('map'));
+    play = new HTN.PlayMode(
+      {buttons: $('action-buttons'), log: $('play-log'), goal: $('goal'), caption: $('caption')},
+      {
+        drawState: (state, before) => {
+          HTN.mapView.draw(state);
+          HTN.mapView.setTag('You are playing', 'real');
+          renderInventory(state, before);
+          $('btn-watch-run').disabled = !play.lastRun;
+        },
+        watchRun: watchRunFromPlay,
+      });
+    $('mode-watch').addEventListener('click', () => setMode('watch'));
+    $('mode-play').addEventListener('click', () => setMode('play'));
+    $('btn-undo').addEventListener('click', () => play.undo());
+    $('btn-reset').addEventListener('click', () => play.reset());
+    $('btn-ask').addEventListener('click', () => play.askPlanner());
+    $('btn-finish').addEventListener('click', () => play.letPlannerFinish());
+    $('btn-watch-run').addEventListener('click', () => play.watchLastRun());
     view.scenarios = await HTN.api.listScenarios();
     const groups = {public: 'Public scenarios', extra: 'Extra scenarios', bridge_mission: 'Second mission'};
     const select = $('scenario-select');
@@ -157,13 +214,21 @@
     $('speed').addEventListener('input', (ev) => player.setSpeed(Number(ev.target.value)));
     document.addEventListener('keydown', (ev) => {
       if (ev.target.tagName === 'SELECT' || ev.target.tagName === 'INPUT') return;
+      if (view.mode === 'play') {
+        const button = HTN.ACTION_BUTTONS.find(([, , key]) => key === ev.key);
+        const tools = {u: () => play.undo(), p: () => play.askPlanner(), f: () => play.letPlannerFinish()};
+        if (button) { ev.preventDefault(); play.act(button[0]); }
+        else if (tools[ev.key.toLowerCase()]) { ev.preventDefault(); tools[ev.key.toLowerCase()](); }
+        return;
+      }
       const keys = {' ': () => player.toggle(), ArrowRight: () => { player.pause(); player.step(1); },
         ArrowLeft: () => { player.pause(); player.step(-1); }, Home: () => player.jump(-1),
         End: () => player.jump(player.last)};
       if (keys[ev.key]) { ev.preventDefault(); keys[ev.key](); }
     });
     player.setSpeed(Number($('speed').value));
-    if (params.get('planner') === 'greedy') setPlanner(true); else loadRun();
+    if (params.get('planner') === 'greedy') setPlanner(true); else await loadRun();
+    if (params.get('mode') === 'play') setMode('play');
   }
 
   start().catch((err) => { $('caption').textContent = `Could not load the viewer: ${err.message}`; });

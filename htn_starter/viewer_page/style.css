@@ -141,6 +141,35 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .kind-result.status-failure .badge { color: var(--fail); }
 .kind-result.status-limit_reached .badge { color: var(--try); }
 
+[hidden] { display: none !important; }
+
+.play-controls { margin-top: 12px; }
+.play-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.goal { padding: 3px 10px; border-radius: 12px; background: #f2f4f7; color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.goal.met { background: #e8f5ec; color: var(--ok); }
+.action-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.action-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 7px 9px; min-height: 62px;
+}
+.action-btn .key { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.action-btn .label { font-weight: 650; }
+.action-btn .why { font-size: 11px; color: var(--muted); line-height: 1.25; }
+.action-btn.allowed { border-color: var(--ok); background: #f0f9f3; }
+.action-btn.blocked { opacity: 0.75; }
+.play-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.play-tools button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 12px; }
+.play-tools button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.play-log li { cursor: default; }
+.play-start .badge { color: var(--expand); }
+.play-you .badge { color: var(--accent); }
+.play-refused .badge, .play-refused .text { color: var(--fail); }
+.play-planner_plan .badge, .play-planner_does .badge { color: var(--try); }
+.play-planner_none .badge, .play-planner_none .text { color: var(--fail); }
+.play-undo .badge { color: var(--back); }
+.play-goal { font-weight: 700; }
+.play-goal .badge, .play-goal .text { color: var(--ok); }
+
 @media (max-width: 1100px) {
   .layout { grid-template-columns: 1fr; grid-template-areas: "map" "log" "tree"; }
   .log-panel { position: static; }

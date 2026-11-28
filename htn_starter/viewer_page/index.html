@@ -14,7 +14,7 @@
   </div>
   <nav class="mode-tabs" aria-label="Mode">
     <button id="mode-watch" class="tab active" type="button">Watch</button>
-    <button id="mode-play" class="tab" type="button" disabled title="Added in the next phase">Play</button>
+    <button id="mode-play" class="tab" type="button">Play</button>
   </nav>
 </header>
 
@@ -34,7 +34,21 @@
     <p id="caption" class="caption">Pick a scenario and press play.</p>
     <div id="map" class="map"></div>
     <div id="inventory" class="inventory"></div>
-    <div class="controls" aria-label="Playback">
+    <div id="play-controls" class="play-controls" hidden>
+      <div class="play-head">
+        <strong>Your moves</strong>
+        <span id="goal" class="goal">Mission goal: not met yet</span>
+      </div>
+      <div id="action-buttons" class="action-buttons"></div>
+      <div class="play-tools">
+        <button id="btn-undo" type="button" title="Undo (U)">Undo</button>
+        <button id="btn-reset" type="button">Reset</button>
+        <button id="btn-ask" class="primary" type="button" title="Plan from here (P)">Ask the planner</button>
+        <button id="btn-finish" type="button" title="Let the planner carry out a plan from here (F)">Let the planner finish</button>
+        <button id="btn-watch-run" type="button" disabled>Watch how it decided</button>
+      </div>
+    </div>
+    <div id="watch-controls" class="controls" aria-label="Playback">
       <button id="btn-restart" type="button" title="Restart (Home)">&#9198;</button>
       <button id="btn-back" type="button" title="Step back (Left arrow)">&#9664;</button>
       <button id="btn-play" class="primary" type="button" title="Play or pause (Space)">&#9654; Play</button>
@@ -55,9 +69,10 @@
   </section>
 
   <section class="panel log-panel" aria-label="Event log">
-    <h2>Live event log</h2>
-    <p class="hint">Click a line to jump to that moment.</p>
+    <h2 id="log-title">Live event log</h2>
+    <p id="log-hint" class="hint">Click a line to jump to that moment.</p>
     <ol id="event-log" class="event-log"></ol>
+    <ol id="play-log" class="event-log play-log" hidden></ol>
   </section>
 </main>
 
@@ -66,6 +81,7 @@
 <script src="/event_log.js"></script>
 <script src="/task_tree.js"></script>
 <script src="/playback.js"></script>
+<script src="/play_mode.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

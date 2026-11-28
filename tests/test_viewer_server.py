@@ -101,7 +101,7 @@ class ViewerServerTests(unittest.TestCase):
     def test_every_file_the_page_loads_is_served(self):
         _, page = self.get("/")
         files = re.findall(r'(?:src|href)="/([a-z_]+\.(?:js|css))"', page)
-        self.assertEqual(len(files), 7)
+        self.assertEqual(len(files), 8)  # style.css + 7 scripts
         for name in files:
             with self.subTest(file=name):
                 status, body = self.get("/" + name)
