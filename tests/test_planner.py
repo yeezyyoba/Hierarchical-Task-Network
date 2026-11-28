@@ -7,7 +7,7 @@ import unittest
 
 from htn_starter.validation import validate_plan
 
-from tests.helpers import plan_with_trace, public_scenarios, scenario
+from tests.helpers import first_index, plan_with_trace, public_scenarios, scenario
 
 
 class PublicScenarioTests(unittest.TestCase):
@@ -64,11 +64,24 @@ class ExpectedPlanTests(unittest.TestCase):
                 self.assertIn(method, successful[-1])
 
 
-class PendingFeatureTests(unittest.TestCase):
-    @unittest.skip('TODO: implement and test backtracking, with new raft tried first')
-    def test_backtracking_trace(self):
-        self.fail('Assert failed collection, backtracking, bridge alternative, and valid final plan')
+class BacktrackingTests(unittest.TestCase):
+    """Scenario 02: build_new_raft is tried first, is legal, and spends the only rope."""
 
+    def setUp(self):
+        self.state = scenario("02_bridge_repair").state
+        self.result, self.lines = plan_with_trace(self.state)
+
+    def test_backtracking_trace(self):
+        raft = first_index(self.lines, "[method]", "reach_island.build_new_raft")
+        collect_fail = first_index(self.lines, "[condition_failed]", "collect_supplies", "rope")
+        undo = first_index(self.lines, "[backtrack]", "reach_island.build_new_raft")
+        repair = first_index(self.lines, "[method]", "reach_island.repair_and_cross_bridge")
+        self.assertTrue(0 <= raft < collect_fail < undo < repair, self.lines)
+        self.assertIn("repair_bridge", self.result)
+        validate_plan(self.state, self.result)
+
+
+class PendingFeatureTests(unittest.TestCase):
     @unittest.skip('TODO: test planner base cases, state preservation, and failure')
     def test_planner_contract(self):
         self.fail('Test empty tasks -> [], impossible tasks -> None, and unchanged input')
