@@ -11,12 +11,26 @@ backtracks when an earlier choice causes a later failure.
 Built for the iCog Labs HTN planning training. The world rules come from the
 instructor's starter project; see [docs/STARTER_BRIEF.md](docs/STARTER_BRIEF.md).
 
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [docs/HIERARCHY.md](docs/HIERARCHY.md) | every compound task, method and condition, both missions |
+| [docs/ALGORITHM.md](docs/ALGORITHM.md) | how the search, backtracking and safeguards work |
+| [docs/RESULTS.md](docs/RESULTS.md) | generated results for every scenario |
+| [docs/GREEDY_VS_HTN.md](docs/GREEDY_VS_HTN.md) | the comparison and the case where they differ |
+| [docs/EXTRA_SCENARIOS.md](docs/EXTRA_SCENARIOS.md) | twelve extra scenarios with explained outcomes |
+| [docs/LIVE_CHANGE.md](docs/LIVE_CHANGE.md) | predicted effects of small changes (all tested) |
+| [docs/DEMO.md](docs/DEMO.md) | the five-minute demo script |
+| [docs/STARTER_BRIEF.md](docs/STARTER_BRIEF.md) | the instructor's original rules and brief |
+
 ## Quick start
 
 ```sh
 make test   # run every test
 make all    # run all 7 public scenarios and print a results table
 make run    # plan scenario 02 (the rope trap) with a full trace and statistics
+make showcase  # scripted walkthrough of everything, for the demo
 ```
 
 ## Running the planner
@@ -93,7 +107,9 @@ python3 -m unittest discover -s tests -v
 | `tests/test_greedy.py`, `tests/test_compare.py` | the greedy baseline and the comparison table |
 | `tests/test_extra_scenarios.py` | pinned results for the twelve extra scenarios |
 | `tests/test_second_mission.py` | the `repair_bridge_and_return` mission |
-| `tests/test_results.py` | results tables |
+| `tests/test_results.py`, `tests/test_report.py` | results tables and the generated results page |
+| `tests/test_live_changes.py` | every prediction in the live-change cheat sheet |
+| `tests/test_showcase.py` | the demo walkthrough runs end to end |
 | `tests/test_runner.py` | the command-line runner and its exit codes |
 
 Every successful plan in the tests is replayed with the independent
@@ -108,4 +124,4 @@ validator, and failure is always checked with `is None`.
 - [x] Greedy planner comparison
 - [x] Second mission: `repair_bridge_and_return`
 - [x] Extra scenarios with explained outcomes
-- [ ] Results table and demo script
+- [x] Results table and demo script
