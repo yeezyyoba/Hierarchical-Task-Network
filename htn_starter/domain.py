@@ -133,8 +133,15 @@ mission_complete = HTNMethod(
     subtasks=(),
 )
 
+return_with_supplies = HTNMethod(
+    name="return_with_supplies",
+    task=RETRIEVE_SUPPLIES,
+    requirements=(supplies_collected(True), not_at("camp")),
+    subtasks=(RETURN_TO_CAMP,),
+)
+
 METHODS: dict[str, list[Method]] = {
-    RETRIEVE_SUPPLIES: [mission_complete],
+    RETRIEVE_SUPPLIES: [mission_complete, return_with_supplies],
     PREPARE_RESOURCES: [],
     REACH_ISLAND: [],
     GO_TO_RIVERBANK: [],
