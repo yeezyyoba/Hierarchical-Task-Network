@@ -96,6 +96,14 @@ class _Pending:
     depth: int
 
 
+def brief(state: State) -> str:
+    """One-line state summary used in backtrack messages."""
+    raft = state.raft_location or "none"
+    bridge = "usable" if state.bridge_usable else "broken"
+    return (f"at {state.location}, {state.wood} wood, {state.rope} rope, "
+            f"bridge {bridge}, raft {raft}")
+
+
 class _Search:
     def __init__(self, trace: Trace):
         self.trace = trace
@@ -133,8 +141,20 @@ class _Search:
             self.trace.record("method", f"{head.task}.{method_name(method)} -> [{shown}]",
                               head.depth + 1)
             children = tuple(_Pending(t, head.depth + 1) for t in subtasks)
-            # The subtasks come first, then every task that was still waiting.
-            return self.run(state, children + rest)
+            # The subtasks come first, then every task that was still waiting, so
+            # a failure later in the plan also brings us back here.
+            found = self.run(state, children + rest)
+            if found is not None:
+                return found
+            # `state` is the unchanged state from before this method was tried,
+            # so moving on to the next method is all it takes to undo the branch.
+            self.trace.record("backtrack",
+                              f"{head.task}.{method_name(method)} led to a failure (here or "
+                              f"in a later task); undoing its actions, back to: {brief(state)}",
+                              head.depth + 1)
+        self.trace.record("condition_failed",
+                          f"{head.task}: no remaining method leads to a complete plan",
+                          head.depth)
         return None
 
 
