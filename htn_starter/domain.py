@@ -124,6 +124,9 @@ PREPARE_RESOURCES = "prepare_resources"
 REACH_ISLAND = "reach_island"
 GO_TO_RIVERBANK = "go_to_riverbank"
 RETURN_TO_CAMP = "return_to_camp"
+# Second mission.
+REPAIR_BRIDGE_AND_RETURN = "repair_bridge_and_return"
+ENSURE_BRIDGE_USABLE = "ensure_bridge_usable"
 
 # --- retrieve_supplies -------------------------------------------------------
 
@@ -260,6 +263,22 @@ cross_back_by_raft = HTNMethod(
 # Methods for each compound task, in the order the planner tries them.
 # Order matters: the first method whose requirements hold is tried first, and
 # later methods are only reached by backtracking.
+# --- ensure_bridge_usable (second mission) -------------------------------------
+
+bridge_already_usable = HTNMethod(
+    name="bridge_already_usable",
+    task=ENSURE_BRIDGE_USABLE,
+    requirements=(bridge_usable(),),
+    subtasks=(),
+)
+
+repair_at_riverbank = HTNMethod(
+    name="repair_at_riverbank",
+    task=ENSURE_BRIDGE_USABLE,
+    requirements=(bridge_broken(), wood_at_least(2)),
+    subtasks=(GO_TO_RIVERBANK, "repair_bridge"),
+)
+
 METHODS: dict[str, list[Method]] = {
     RETRIEVE_SUPPLIES: [mission_complete, return_with_supplies, full_trip],
     PREPARE_RESOURCES: [gather_at_camp, walk_back_and_gather, skip_preparation],
@@ -277,6 +296,7 @@ METHODS: dict[str, list[Method]] = {
         cross_back_by_bridge,
         cross_back_by_raft,
     ],
+    ENSURE_BRIDGE_USABLE: [bridge_already_usable, repair_at_riverbank],
 }
 
 
