@@ -86,3 +86,8 @@ class ViewerServerTests(unittest.TestCase):
         self.assertIn("ensure_bridge_usable", [t["task"] for t in json.loads(body)])
         with self.assertRaises(urllib.error.HTTPError):
             self.get("/api/hierarchy?mission=nope")
+
+    def test_only_named_page_files_are_served(self):
+        for bad in ("/viewer.py", "/../viewer.py", "/missing.js", "/Index.CSS", "/a/b.js"):
+            with self.subTest(path=bad), self.assertRaises(urllib.error.HTTPError):
+                self.get(bad)

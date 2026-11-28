@@ -6,6 +6,7 @@ what the real planner reports; it has no planning logic of its own.
 
 Endpoints:
     GET  /                 the viewer page
+    GET  /<name>.css|.js   the page's style and script files (names checked)
     GET  /api/scenarios    every scenario with its id and mission
     GET  /api/actions      the primitive actions the player can try
     GET  /api/hierarchy?mission=NAME   the task tree for a mission
@@ -14,6 +15,7 @@ Endpoints:
 """
 import argparse
 import json
+import re
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -26,6 +28,8 @@ from .missions import MISSIONS
 from .scenario_catalog import catalog_as_data, find_scenario
 
 PAGE_DIR = Path(__file__).resolve().parent / "viewer_page"
+PAGE_FILE = re.compile(r"^/([a-z_]+)\.(css|js)$")
+CONTENT_TYPES = {"css": "text/css; charset=utf-8", "js": "text/javascript; charset=utf-8"}
 MAX_BODY_BYTES = 64 * 1024
 
 
@@ -65,6 +69,9 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             self.send_page("index.html", "text/html; charset=utf-8")
+        elif PAGE_FILE.match(self.path) and (PAGE_DIR / self.path[1:]).is_file():
+            ext = PAGE_FILE.match(self.path).group(2)
+            self.send_page(self.path[1:], CONTENT_TYPES[ext])
         elif self.path == "/api/scenarios":
             self.send_json(200, catalog_as_data())
         elif self.path == "/api/actions":
