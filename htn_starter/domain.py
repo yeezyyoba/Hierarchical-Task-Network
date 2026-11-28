@@ -299,3 +299,33 @@ def method_blocker(method: Method, state: State) -> str:
     explain = getattr(method, "blocker", None)
     reason = explain(state) if callable(explain) else None
     return reason or "method conditions not met"
+
+
+class DomainError(ValueError):
+    """The method registry is inconsistent."""
+
+
+def check_domain(methods: dict[str, list[Method]] | None = None) -> None:
+    """Raise DomainError if the registry has mistakes a planner would trip on.
+
+    Checks that compound names do not shadow primitive actions, that every
+    compound task has at least one method, that each HTNMethod is filed under
+    its own task, and that every fixed subtask is a known task.
+    """
+    methods = METHODS if methods is None else methods
+    problems: list[str] = []
+    for task, options in methods.items():
+        if task in ACTIONS:
+            problems.append(f"{task!r} is both a primitive action and a compound task")
+        if not options:
+            problems.append(f"{task!r} has no methods")
+        for method in options:
+            if isinstance(method, HTNMethod):
+                if method.task != task:
+                    problems.append(f"{method.name!r} is registered under {task!r} "
+                                    f"but declares task {method.task!r}")
+                for sub in method.subtasks:
+                    if sub not in ACTIONS and sub not in methods:
+                        problems.append(f"{method.name!r} uses unknown subtask {sub!r}")
+    if problems:
+        raise DomainError("; ".join(problems))
