@@ -61,14 +61,28 @@ def run_scenario(scenario: Scenario, tasks: tuple[str, ...] = ("retrieve_supplie
     return report
 
 
-def print_report(report: RunReport) -> None:
+def format_stats(outcome: PlanOutcome) -> str:
+    st = outcome.stats
+    return (f"Search: {st.expansions} expansions, {st.actions_simulated} actions simulated, "
+            f"{st.actions_rejected} rejected, {st.methods_rejected} methods rejected, "
+            f"{st.backtracks} backtracks, {st.cycles_blocked} cycles blocked, "
+            f"deepest level {st.deepest_level}")
+
+
+def print_report(report: RunReport, *, show_trace: bool = True,
+                 show_stats: bool = False) -> None:
     scenario = report.scenario
     print(f"Scenario: {scenario.name} (expected solvable: {scenario.expected_solvable})")
     print(display(scenario.state))
-    print(f"\nPlanning trace:\n{report.trace.render()}")
+    if show_trace:
+        print(f"\nPlanning trace:\n{report.trace.render()}")
+    else:
+        print()
     print(report.message)
     if report.final_state is not None:
         print(display(report.final_state))
+    if show_stats and report.outcome is not None:
+        print(format_stats(report.outcome))
 
 
 def main() -> int:
@@ -79,6 +93,8 @@ def main() -> int:
                         help=f"deepest decomposition level (default {defaults.max_depth})")
     parser.add_argument("--max-expansions", type=int, default=defaults.max_expansions,
                         help=f"compound-task expansion budget (default {defaults.max_expansions})")
+    parser.add_argument("-q", "--quiet", action="store_true", help="hide the planning trace")
+    parser.add_argument("--stats", action="store_true", help="print search statistics")
     args = parser.parse_args()
     try:
         limits = SearchLimits(args.max_depth, args.max_expansions)
@@ -90,7 +106,7 @@ def main() -> int:
         print(f"Scenario error: {exc}")
         return EXIT_PROBLEM
     report = run_scenario(scenario, limits=limits)
-    print_report(report)
+    print_report(report, show_trace=not args.quiet, show_stats=args.stats)
     return report.exit_code
 
 

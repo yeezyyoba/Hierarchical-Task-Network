@@ -64,3 +64,13 @@ class RunnerTests(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()):
             run_cli("--max-depth", "0")
         self.assertEqual(caught.exception.code, 2)
+
+    def test_quiet_hides_the_trace(self):
+        code, output = run_cli(str(public_scenarios()[0][0]), "--quiet")
+        self.assertEqual(code, 0)
+        self.assertNotIn("Planning trace:", output)
+        self.assertIn("Validated plan:", output)
+
+    def test_stats_reports_backtracks(self):
+        _, output = run_cli(str(public_scenarios()[1][0]), "-q", "--stats")
+        self.assertRegex(output, r"Search: \d+ expansions.*[1-9]\d* backtracks")
