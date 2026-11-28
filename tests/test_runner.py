@@ -105,3 +105,16 @@ class RunnerTests(unittest.TestCase):
             code, output = run_cli(tmp)
         self.assertEqual(code, 1)
         self.assertIn("no .json scenarios", output)
+
+    def test_markdown_table(self):
+        code, output = run_cli("--all", "--markdown")
+        self.assertEqual(code, 0)
+        self.assertIn("| 02_bridge_repair | solvable | plan found | 6 |", output)
+
+    def test_trace_dir_saves_one_file_per_scenario(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, _ = run_cli("--all", "--trace-dir", tmp)
+            names = sorted(p.name for p in Path(tmp).iterdir())
+        self.assertEqual(code, 0)
+        self.assertEqual(len(names), 7)
+        self.assertIn("02_bridge_repair.txt", names)

@@ -10,8 +10,8 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-from .results import row_from_report, summary_line, text_table
 from .planner import PlanOutcome, SearchLimits, Status, plan_detailed
+from .results import markdown_table, row_from_report, summary_line, text_table
 from .scenarios import Scenario, load_scenario
 from .trace import Trace
 from .validation import PlanValidationError, validate_plan
@@ -98,7 +98,8 @@ def save_trace(report: RunReport, path: Path) -> None:
                     f"{report.message}\n", encoding="utf-8")
 
 
-def run_directory(directory: Path, limits: SearchLimits) -> int:
+def run_directory(directory: Path, limits: SearchLimits, *, markdown: bool = False,
+                  trace_dir: Path | None = None) -> int:
     """Run every *.json scenario in a directory and print a results table."""
     paths = sorted(directory.glob("*.json"))
     if not paths:
@@ -111,8 +112,11 @@ def run_directory(directory: Path, limits: SearchLimits) -> int:
         except (OSError, ValueError, TypeError) as exc:
             print(f"Scenario error in {path.name}: {exc}")
             return EXIT_PROBLEM
+    if trace_dir is not None:
+        for report in reports:
+            save_trace(report, trace_dir / f"{report.scenario.name}.txt")
     rows = [row_from_report(r) for r in reports]
-    print(text_table(rows))
+    print(markdown_table(rows) if markdown else text_table(rows))
     print(f"\n{summary_line(rows)}")
     return combined_exit_code(reports)
 
@@ -134,6 +138,10 @@ def main() -> int:
                         help=f"compound-task expansion budget (default {defaults.max_expansions})")
     parser.add_argument("--all", action="store_true",
                         help="run every public scenario and print a results table")
+    parser.add_argument("--markdown", action="store_true",
+                        help="with --all, print the results table as Markdown")
+    parser.add_argument("--trace-dir", type=Path, metavar="DIR",
+                        help="with --all, save one trace file per scenario in DIR")
     parser.add_argument("-q", "--quiet", action="store_true", help="hide the planning trace")
     parser.add_argument("--stats", action="store_true", help="print search statistics")
     parser.add_argument("--trace-out", type=Path, metavar="FILE",
@@ -144,7 +152,8 @@ def main() -> int:
     except ValueError as exc:
         parser.error(str(exc))
     if args.all or args.scenario.is_dir():
-        return run_directory(PUBLIC_DIR if args.all else args.scenario, limits)
+        return run_directory(PUBLIC_DIR if args.all else args.scenario, limits,
+                             markdown=args.markdown, trace_dir=args.trace_dir)
     try:
         scenario = load_scenario(args.scenario)
     except (OSError, ValueError, TypeError) as exc:
