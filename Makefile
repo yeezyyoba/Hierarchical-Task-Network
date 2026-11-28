@@ -1,17 +1,33 @@
 PYTHON ?= python3
 
-.PHONY: help test demo run
+.PHONY: help test lint demo run all traces results
 
 help:
-	@echo "make test   - run all unit tests"
-	@echo "make demo   - run the manual simulator demo"
-	@echo "make run    - plan the default scenario (02)"
+	@echo "make test     - run all unit tests"
+	@echo "make lint     - run ruff (if installed)"
+	@echo "make demo     - run the manual simulator demo"
+	@echo "make run      - plan the default scenario (02) with a full trace"
+	@echo "make all      - run every public scenario and print a results table"
+	@echo "make traces   - save one trace file per scenario in out/traces/"
+	@echo "make results  - print the results table as Markdown"
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v
+
+lint:
+	ruff check .
 
 demo:
 	$(PYTHON) -m htn_starter.demo
 
 run:
-	$(PYTHON) -m htn_starter.runner
+	$(PYTHON) -m htn_starter.runner --stats
+
+all:
+	$(PYTHON) -m htn_starter.runner --all
+
+traces:
+	$(PYTHON) -m htn_starter.runner --all --trace-dir out/traces
+
+results:
+	$(PYTHON) -m htn_starter.runner --all --markdown
