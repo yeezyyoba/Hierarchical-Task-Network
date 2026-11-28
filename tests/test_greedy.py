@@ -47,6 +47,7 @@ class GreedyRopeTrapTests(unittest.TestCase):
         self.assertNotEqual(first_index(lines, "collect_supplies", "rope"), -1)
         self.assertNotEqual(first_index(lines, "greedy search does not revisit"), -1)
         self.assertEqual(first_index(lines, "[method]", "repair_and_cross_bridge"), -1)
+        self.assertIn("greedy choices led to a dead end", lines[-1])
 
     def test_greedy_explores_less_but_misses_the_plan(self):
         state = scenario("02_bridge_repair").state

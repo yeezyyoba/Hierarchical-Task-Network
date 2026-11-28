@@ -54,7 +54,7 @@ returns `None`, even though a plan exists.
 [expand] action cross_raft -> ok
 [condition_failed] action collect_supplies: need at least one rope to collect supplies
 [backtrack] ... greedy search does not revisit earlier choices
-[plan] FAILED: no method combination works; returning None
+[plan] FAILED: the greedy choices led to a dead end; returning None
 ```
 
 **HTN:** makes the same first choice and hits the same failure, but the

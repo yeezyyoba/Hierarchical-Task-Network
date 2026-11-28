@@ -264,7 +264,10 @@ def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None, *,
         return PlanOutcome(Status.LIMIT_REACHED, None, None, search.stats, reason,
                            hit.limit, hit.value)
     if found is None:
-        trace.record("plan", "FAILED: no method combination works; returning None")
+        if commit_to_first_method:
+            trace.record("plan", "FAILED: the greedy choices led to a dead end; returning None")
+        else:
+            trace.record("plan", "FAILED: no method combination works; returning None")
         return PlanOutcome(Status.FAILURE, None, None, search.stats,
                            "every applicable method was tried")
     steps, final = found
