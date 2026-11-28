@@ -35,3 +35,57 @@ class DomainStructureTests(unittest.TestCase):
             d.check_domain({"empty_task": []})
         with self.assertRaisesRegex(d.DomainError, "primitive action"):
             d.check_domain({"cross_raft": [d.already_at_camp]})
+
+
+class MethodConditionTests(unittest.TestCase):
+    def test_retrieve_supplies_options(self):
+        self.assertEqual(applicable(d.RETRIEVE_SUPPLIES, State()), ["full_trip"])
+        self.assertEqual(applicable(d.RETRIEVE_SUPPLIES, State(supplies_collected=True)),
+                         ["mission_complete"])
+        self.assertEqual(applicable(d.RETRIEVE_SUPPLIES,
+                                    State(location="island", supplies_collected=True)),
+                         ["return_with_supplies"])
+
+    def test_empty_list_means_applicable_with_no_work(self):
+        self.assertEqual(d.mission_complete(State(supplies_collected=True)), [])
+        self.assertIsNone(d.mission_complete(State()))
+
+    def test_prepare_resources_options(self):
+        self.assertEqual(applicable(d.PREPARE_RESOURCES, State(store_wood=2)),
+                         ["gather_at_camp", "skip_preparation"])
+        self.assertEqual(applicable(d.PREPARE_RESOURCES, State()), ["skip_preparation"])
+        self.assertEqual(applicable(d.PREPARE_RESOURCES,
+                                    State(location="riverbank", store_rope=1)),
+                         ["walk_back_and_gather", "skip_preparation"])
+
+    def test_reach_island_rope_trap_offers_both_strategies(self):
+        # Scenario 02: both strategies pass their own conditions.
+        state = State(wood=2, rope=1)
+        self.assertEqual(applicable(d.REACH_ISLAND, state),
+                         ["build_new_raft", "repair_and_cross_bridge"])
+
+    def test_reach_island_other_cases(self):
+        self.assertEqual(applicable(d.REACH_ISLAND, State(location="island")),
+                         ["already_on_island"])
+        self.assertEqual(applicable(d.REACH_ISLAND, State(bridge_usable=True, rope=1)),
+                         ["cross_usable_bridge"])
+        self.assertEqual(applicable(d.REACH_ISLAND, State(raft_location="riverbank")),
+                         ["use_existing_raft"])
+        self.assertEqual(applicable(d.REACH_ISLAND, State(raft_location="island", wood=1,
+                                                          rope=1)), [])
+
+    def test_return_to_camp_options(self):
+        self.assertEqual(applicable(d.RETURN_TO_CAMP, State()), ["already_at_camp"])
+        self.assertEqual(applicable(d.RETURN_TO_CAMP, State(location="riverbank")),
+                         ["walk_from_riverbank"])
+        both = State(location="island", bridge_usable=True, raft_location="island")
+        self.assertEqual(applicable(d.RETURN_TO_CAMP, both),
+                         ["cross_back_by_bridge", "cross_back_by_raft"])
+
+    def test_blocker_reasons_are_specific(self):
+        self.assertEqual(d.method_blocker(d.repair_and_cross_bridge, State(wood=1)),
+                         "need at least 2 wood")
+        self.assertEqual(d.method_blocker(d.use_existing_raft, State()),
+                         "no raft at riverbank")
+        self.assertEqual(d.method_blocker(d.cross_usable_bridge, State()),
+                         "bridge is broken")
