@@ -74,3 +74,12 @@ class RunnerTests(unittest.TestCase):
     def test_stats_reports_backtracks(self):
         _, output = run_cli(str(public_scenarios()[1][0]), "-q", "--stats")
         self.assertRegex(output, r"Search: \d+ expansions.*[1-9]\d* backtracks")
+
+    def test_trace_out_writes_the_trace_to_a_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "traces" / "02.txt"
+            code, _ = run_cli(str(public_scenarios()[1][0]), "-q", "--trace-out", str(target))
+            text = target.read_text()
+        self.assertEqual(code, 0)
+        self.assertIn("Scenario: 02_bridge_repair", text)
+        self.assertIn("[backtrack]", text)

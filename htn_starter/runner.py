@@ -85,6 +85,13 @@ def print_report(report: RunReport, *, show_trace: bool = True,
         print(format_stats(report.outcome))
 
 
+def save_trace(report: RunReport, path: Path) -> None:
+    """Write the scenario name, trace and result to a text file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"Scenario: {report.scenario.name}\n\n{report.trace.render()}\n\n"
+                    f"{report.message}\n", encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scenario", nargs="?", type=Path, default=DEFAULT)
@@ -95,6 +102,8 @@ def main() -> int:
                         help=f"compound-task expansion budget (default {defaults.max_expansions})")
     parser.add_argument("-q", "--quiet", action="store_true", help="hide the planning trace")
     parser.add_argument("--stats", action="store_true", help="print search statistics")
+    parser.add_argument("--trace-out", type=Path, metavar="FILE",
+                        help="also write the planning trace to FILE")
     args = parser.parse_args()
     try:
         limits = SearchLimits(args.max_depth, args.max_expansions)
@@ -107,6 +116,8 @@ def main() -> int:
         return EXIT_PROBLEM
     report = run_scenario(scenario, limits=limits)
     print_report(report, show_trace=not args.quiet, show_stats=args.stats)
+    if args.trace_out:
+        save_trace(report, args.trace_out)
     return report.exit_code
 
 
