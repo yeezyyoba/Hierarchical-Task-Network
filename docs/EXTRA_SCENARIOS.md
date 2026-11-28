@@ -92,3 +92,19 @@ With 3 wood and 2 rope, either crossing works. `build_new_raft` comes first and 
 **Greedy:** same result
 
 At camp with the supplies. `mission_complete` applies with no subtasks, so the planner returns `[]`: success with an empty plan, not `None`. The validator confirms the goal already holds. This is the case where `if not result` would wrongly report failure.
+
+## x11_no_way_back: collection works, but the return trip cannot
+
+**Start:** location=island, rope=1, raft_location=riverbank  
+**Expected:** impossible · **Plan:** None  
+**Greedy:** same result
+
+On the island with rope, so `collect_supplies` succeeds. Then `return_to_camp` fails: the bridge is broken and the raft is on the far side. No repair or raft-building is possible from the island. The planner never returns the partial plan `[collect_supplies]`; it backs out and returns `None`. A failure in the last task rejects the whole plan.
+
+## x12_extra_wood_same_trap: more wood does not fix a rope shortage
+
+**Start:** wood=3, rope=1  
+**Expected:** solvable · **Plan:** move_to_riverbank, repair_bridge, cross_bridge, collect_supplies, cross_bridge, move_to_camp  
+**Greedy:** **greedy fails** (returns None)
+
+Like scenario 02 with an extra wood. Wood was never the problem: the raft still spends the only rope, collection fails, and HTN must backtrack to bridge repair (leaving 1 wood unused). Greedy fails just as in 02. The bottleneck resource decides whether the trap is live.
