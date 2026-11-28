@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from .actions import ActionError, apply_action
+from .domain import METHODS, method_name
 from .trace import Trace
 from .world import State
 
@@ -105,6 +106,8 @@ class _Search:
         if not tasks:
             return [], state
         head, rest = tasks[0], tasks[1:]
+        if head.task in METHODS:
+            return self._expand(state, head, rest)
         return self._simulate(state, head, rest)
 
     def _simulate(self, state: State, head: _Pending, rest: tuple[_Pending, ...]):
@@ -119,6 +122,20 @@ class _Search:
             return None
         steps, final = found
         return [head.task, *steps], final
+
+    def _expand(self, state: State, head: _Pending, rest: tuple[_Pending, ...]):
+        self.trace.record("expand", head.task, head.depth)
+        for method in METHODS[head.task]:
+            subtasks = method(state)
+            if subtasks is None:
+                continue
+            shown = ", ".join(subtasks) if subtasks else "nothing to do"
+            self.trace.record("method", f"{head.task}.{method_name(method)} -> [{shown}]",
+                              head.depth + 1)
+            children = tuple(_Pending(t, head.depth + 1) for t in subtasks)
+            # The subtasks come first, then every task that was still waiting.
+            return self.run(state, children + rest)
+        return None
 
 
 def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None) -> PlanOutcome:
