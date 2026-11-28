@@ -23,12 +23,24 @@ Task hierarchy (methods are listed in preference order):
     go_to_riverbank
         already_at_riverbank    -> []
         walk_from_camp          -> [move_to_riverbank]
+        raft_from_island        -> [cross_raft]
 
     return_to_camp
         already_at_camp         -> []
         walk_from_riverbank     -> [move_to_camp]
         cross_back_by_bridge    -> [cross_bridge, move_to_camp]
         cross_back_by_raft      -> [cross_raft, move_to_camp]
+
+Second mission (same planner, extra methods):
+
+    repair_bridge_and_return
+        bridge_done_at_camp     -> []
+        fix_bridge_and_go_home  -> [prepare_resources, ensure_bridge_usable,
+                                    return_to_camp]
+
+    ensure_bridge_usable
+        bridge_already_usable   -> []
+        repair_at_riverbank     -> [go_to_riverbank, repair_bridge]
 
 Methods only describe how a task breaks down. They never apply effects:
 the planner simulates the primitive actions and finds out whether the whole
