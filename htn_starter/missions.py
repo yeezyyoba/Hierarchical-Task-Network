@@ -24,4 +24,16 @@ SUPPLIES = Mission(
     description="collect supplies from the island and return to camp",
 )
 
-MISSIONS: dict[str, Mission] = {SUPPLIES.name: SUPPLIES}
+def bridge_mission_success(state: State) -> bool:
+    """Second mission: the bridge is usable and the character is back at camp."""
+    return state.bridge_usable and state.location == "camp"
+
+
+BRIDGE = Mission(
+    name="repair_bridge_and_return",
+    task="repair_bridge_and_return",
+    goal=bridge_mission_success,
+    description="make the bridge usable and be back at camp (no supplies needed)",
+)
+
+MISSIONS: dict[str, Mission] = {m.name: m for m in (SUPPLIES, BRIDGE)}
