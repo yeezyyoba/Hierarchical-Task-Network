@@ -135,3 +135,15 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("Results differ in 2 of 7 scenarios: 02_bridge_repair, 05_camp_store",
                       output)
+
+    def test_bridge_mission_scenarios_all_pass(self):
+        directory = public_scenarios()[0][0].parent / "bridge_mission"
+        code, output = run_cli(str(directory), "--mission", "repair_bridge_and_return")
+        self.assertEqual(code, 0, output)
+        self.assertIn("4/4 scenarios behaved as expected", output)
+
+    def test_bridge_mission_single_run_names_the_mission(self):
+        path = public_scenarios()[0][0].parent / "bridge_mission" / "b2_wood_in_store.json"
+        code, output = run_cli(str(path), "--mission", "repair_bridge_and_return")
+        self.assertEqual(code, 0)
+        self.assertIn("Mission: repair_bridge_and_return", output)
