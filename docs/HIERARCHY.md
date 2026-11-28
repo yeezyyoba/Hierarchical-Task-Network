@@ -75,3 +75,31 @@ backtrack to bridge repair.
 - A method's conditions passing only means it is worth trying. It does not
   prove the rest of the plan will succeed. That is what backtracking is for.
 - No method refers to a scenario. Every decision reads the current state.
+
+## Second mission: repair_bridge_and_return
+
+Goal: the bridge is usable and the character is at camp. Supplies are not
+needed. The planner code is unchanged; the mission only adds methods and a
+goal predicate (`htn_starter/missions.py`), and the validator checks that goal.
+
+```
+repair_bridge_and_return
+├── bridge_done_at_camp      (bridge usable, at camp)  -> nothing
+└── fix_bridge_and_go_home
+        ├── prepare_resources        (reused)
+        ├── ensure_bridge_usable
+        │     ├── bridge_already_usable   -> nothing
+        │     └── repair_at_riverbank     (broken, 2 wood)
+        │            -> go_to_riverbank, repair_bridge
+        └── return_to_camp           (reused)
+```
+
+`go_to_riverbank` gained one method, `raft_from_island` (on the island with a
+raft there: `cross_raft`), so the mission also works from an island start.
+
+| Scenario (`scenarios/bridge_mission/`) | Start | Expected | Plan |
+| --- | --- | --- | --- |
+| `b1_already_usable` | bridge usable, at camp | solvable | `[]`: nothing to do |
+| `b2_wood_in_store` | 2 wood in the camp store | solvable | gather, walk, repair, walk back |
+| `b3_insufficient_wood` | 1 wood, 2 rope | impossible | `None`: repair needs 2 wood; rope does not help |
+| `b4_island_with_raft` | on island, raft there, 2 wood | solvable | raft back, repair, walk to camp |
