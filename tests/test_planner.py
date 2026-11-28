@@ -13,7 +13,7 @@ from htn_starter.planner import (
     Status,
     UnknownTaskError,
     plan,
-    plan_detailed,
+    plan_with_details,
 )
 from htn_starter.trace import Trace
 from htn_starter.validation import PlanValidationError, validate_plan
@@ -174,7 +174,7 @@ class InputPreservationTests(unittest.TestCase):
         self.assertEqual(plan_with_trace(state)[0], plan_with_trace(state)[0])
 
     def test_failed_branches_do_not_leak_into_the_final_state(self):
-        outcome = plan_detailed(scenario("02_bridge_repair").state, ["retrieve_supplies"])
+        outcome = plan_with_details(scenario("02_bridge_repair").state, ["retrieve_supplies"])
         self.assertEqual(outcome.final_state.rope, 1)
         self.assertIsNone(outcome.final_state.raft_location)
         self.assertEqual(outcome.final_state,
@@ -238,7 +238,7 @@ def exploding_domain(levels: int) -> dict:
 class CycleTests(unittest.TestCase):
     def test_self_recursive_method_is_cut_off_as_failure(self):
         loop = {"loop": [lambda s: ["loop"]]}
-        outcome = plan_detailed(State(), ["loop"], methods=loop)
+        outcome = plan_with_details(State(), ["loop"], methods=loop)
         self.assertIs(outcome.status, Status.FAILURE)
         self.assertEqual(outcome.stats.cycles_blocked, 1)
 
@@ -274,8 +274,8 @@ class SearchLimitTests(unittest.TestCase):
         self.assertEqual(caught.exception.stats.expansions, 501)
 
     def test_limit_is_reported_separately_from_failure(self):
-        small = plan_detailed(State(), ["x0"], methods=exploding_domain(4))
-        big = plan_detailed(State(), ["x0"], methods=exploding_domain(20),
+        small = plan_with_details(State(), ["x0"], methods=exploding_domain(4))
+        big = plan_with_details(State(), ["x0"], methods=exploding_domain(20),
                             limits=SearchLimits(max_expansions=500))
         self.assertIs(small.status, Status.FAILURE)
         self.assertIs(big.status, Status.LIMIT_REACHED)
@@ -284,7 +284,7 @@ class SearchLimitTests(unittest.TestCase):
 
     def test_limit_trace_says_it_is_not_a_proof(self):
         trace = Trace()
-        plan_detailed(State(), ["t0"], trace, methods=chain_domain(60),
+        plan_with_details(State(), ["t0"], trace, methods=chain_domain(60),
                       limits=SearchLimits(max_depth=5))
         self.assertIn("not a proof of failure", trace.lines[-1])
 
@@ -295,7 +295,7 @@ class SearchLimitTests(unittest.TestCase):
 
     def test_default_limits_are_ample_for_public_scenarios(self):
         for _, case in public_scenarios():
-            outcome = plan_detailed(case.state, ["retrieve_supplies"])
+            outcome = plan_with_details(case.state, ["retrieve_supplies"])
             self.assertIsNot(outcome.status, Status.LIMIT_REACHED)
             self.assertLess(outcome.stats.expansions, 100)
 
@@ -307,7 +307,7 @@ class SearchLimitTests(unittest.TestCase):
 
 class StatisticsTests(unittest.TestCase):
     def stats(self, name):
-        return plan_detailed(scenario(name).state, ["retrieve_supplies"]).stats
+        return plan_with_details(scenario(name).state, ["retrieve_supplies"]).stats
 
     def test_direct_success_needs_no_backtracking(self):
         for name in ("01_working_bridge", "03_new_raft", "07_existing_raft"):

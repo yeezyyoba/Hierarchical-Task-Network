@@ -1,7 +1,7 @@
 """Greedy baseline: same method order as HTN, but no revisiting of choices."""
 import unittest
 
-from htn_starter.greedy import greedy_plan, greedy_plan_detailed
+from htn_starter.greedy import greedy_plan, greedy_plan_with_details
 from htn_starter.planner import plan
 from htn_starter.trace import Trace
 from htn_starter.validation import validate_plan
@@ -51,6 +51,6 @@ class GreedyRopeTrapTests(unittest.TestCase):
 
     def test_greedy_explores_less_but_misses_the_plan(self):
         state = scenario("02_bridge_repair").state
-        greedy = greedy_plan_detailed(state, ["retrieve_supplies"])
+        greedy = greedy_plan_with_details(state, ["retrieve_supplies"])
         self.assertIsNone(greedy.plan)
         self.assertEqual(greedy.stats.actions_simulated, 3)

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .compare import compare_scenario, comparison_table
 from .missions import MISSIONS, SUPPLIES, Mission
-from .planner import PlanOutcome, SearchLimits, Status, plan_detailed
+from .planner import PlanOutcome, SearchLimits, Status, plan_with_details
 from .results import markdown_table, row_from_report, summary_line, text_table
 from .scenarios import Scenario, load_scenario
 from .trace import Trace
@@ -47,7 +47,7 @@ def run_scenario(scenario: Scenario, mission: Mission = SUPPLIES, *,
     With greedy=True the greedy baseline plans instead of the HTN planner.
     """
     report = RunReport(scenario, Trace())
-    outcome = plan_detailed(scenario.state, [mission.task], report.trace, limits=limits,
+    outcome = plan_with_details(scenario.state, [mission.task], report.trace, limits=limits,
                             commit_to_first_method=greedy)
     report.outcome = outcome
     if outcome.status is Status.LIMIT_REACHED:

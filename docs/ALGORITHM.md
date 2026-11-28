@@ -53,7 +53,7 @@ Callers must test `result is None`, because `[]` is falsy but is a success.
 
 A cycle is an ordinary failure for that branch because repeating it can never
 help. The two limits are different: hitting them means "gave up", so
-`plan()` raises `SearchLimitReached` and `plan_detailed()` reports
+`plan()` raises `SearchLimitReached` and `plan_with_details()` reports
 `Status.LIMIT_REACHED` instead of returning `None`.
 
 ## Input rules

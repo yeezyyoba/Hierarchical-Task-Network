@@ -8,9 +8,9 @@ from pathlib import Path
 
 from .compare import compare_scenario, comparison_table
 from .domain import METHODS, method_name
-from .greedy import greedy_plan_detailed
+from .greedy import greedy_plan_with_details
 from .missions import BRIDGE
-from .planner import SearchLimits, plan_detailed
+from .planner import SearchLimits, plan_with_details
 from .scenarios import load_scenario
 from .trace import Trace
 from .validation import validate_plan
@@ -34,7 +34,7 @@ def step_direct() -> None:
     heading(2, "Direct success: scenario 01 (working bridge)",
             "the first applicable method works; no backtracking")
     case = load_scenario(PUBLIC / "01_working_bridge.json")
-    outcome = plan_detailed(case.state, ["retrieve_supplies"])
+    outcome = plan_with_details(case.state, ["retrieve_supplies"])
     print(f"  Plan: {outcome.plan}\n  Backtracks: {outcome.stats.backtracks}")
 
 
@@ -44,7 +44,7 @@ def step_backtracking() -> None:
     case = load_scenario(PUBLIC / "02_bridge_repair.json")
     print(display(case.state))
     trace = Trace()
-    outcome = plan_detailed(case.state, ["retrieve_supplies"], trace)
+    outcome = plan_with_details(case.state, ["retrieve_supplies"], trace)
     keep = ("reach_island", "build_raft", "cross_raft", "collect_supplies", "repair_bridge",
             "[plan]")
     print("\n  Trace (lines about the crossing decision):")
@@ -58,7 +58,7 @@ def step_backtracking() -> None:
 def step_greedy() -> None:
     heading(4, "Greedy versus HTN", "same method order; greedy fails only on the rope trap")
     case = load_scenario(PUBLIC / "02_bridge_repair.json")
-    greedy = greedy_plan_detailed(case.state, ["retrieve_supplies"])
+    greedy = greedy_plan_with_details(case.state, ["retrieve_supplies"])
     print(f"  Greedy on scenario 02: {greedy.plan}  (stopped after the raft choice)")
     rows = [compare_scenario(load_scenario(p)) for p in sorted(PUBLIC.glob("*.json"))]
     print(comparison_table(rows))
@@ -68,14 +68,14 @@ def step_impossible() -> None:
     heading(5, "Impossible: scenario 04 (1 wood, 1 rope)",
             "every option tried, then None, never a partial plan")
     case = load_scenario(PUBLIC / "04_insufficient_rope.json")
-    outcome = plan_detailed(case.state, ["retrieve_supplies"])
+    outcome = plan_with_details(case.state, ["retrieve_supplies"])
     print(f"  Result: {outcome.plan}  ({outcome.reason}; {outcome.stats.backtracks} backtracks)")
 
 
 def step_limits() -> None:
     heading(6, "Search safeguard", "a limit stop is reported differently from failure")
     case = load_scenario(PUBLIC / "02_bridge_repair.json")
-    outcome = plan_detailed(case.state, ["retrieve_supplies"],
+    outcome = plan_with_details(case.state, ["retrieve_supplies"],
                             limits=SearchLimits(max_expansions=3))
     print(f"  Status: {outcome.status.value}  ({outcome.reason})")
     print("  plan() raises SearchLimitReached here instead of returning None.")
@@ -85,7 +85,7 @@ def step_second_mission() -> None:
     heading(7, "Second mission: repair_bridge_and_return",
             "same planner, new methods and goal")
     for start in (State(bridge_usable=True), State(store_wood=2), State(wood=1)):
-        result = plan_detailed(start, [BRIDGE.task]).plan
+        result = plan_with_details(start, [BRIDGE.task]).plan
         print(f"  wood={start.wood}, store_wood={start.store_wood}, "
               f"bridge_usable={start.bridge_usable}: {result}")
 

@@ -239,7 +239,7 @@ def check_tasks_are_known(tasks, methods: dict[str, list[Method]]) -> None:
             raise UnknownTaskError(f"unknown task: {task!r}")
 
 
-def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None, *,
+def plan_with_details(state: State, tasks: list[str], trace: Trace | None = None, *,
                   methods: dict[str, list[Method]] | None = None,
                   limits: SearchLimits | None = None,
                   commit_to_first_method: bool = False) -> PlanOutcome:
@@ -286,7 +286,7 @@ def plan(state: State, tasks: list[str], trace: Trace, *,
     Raises SearchLimitReached if the safeguard stops the search, so a stopped
     search is never mistaken for an ordinary failure.
     """
-    outcome = plan_detailed(state, tasks, trace, methods=methods, limits=limits)
+    outcome = plan_with_details(state, tasks, trace, methods=methods, limits=limits)
     if outcome.status is Status.LIMIT_REACHED:
         raise SearchLimitReached(outcome.limit_name, outcome.limit_value, outcome.stats)
     return outcome.plan

@@ -1,9 +1,9 @@
 """Side-by-side comparison of the HTN planner and the greedy baseline."""
 from dataclasses import dataclass
 
-from .greedy import greedy_plan_detailed
+from .greedy import greedy_plan_with_details
 from .missions import SUPPLIES, Mission
-from .planner import PlanOutcome, SearchLimits, Status, plan_detailed
+from .planner import PlanOutcome, SearchLimits, Status, plan_with_details
 from .scenarios import Scenario
 
 
@@ -21,8 +21,8 @@ class Comparison:
 
 def compare_scenario(scenario: Scenario, mission: Mission = SUPPLIES, *,
                      limits: SearchLimits | None = None) -> Comparison:
-    htn = plan_detailed(scenario.state, [mission.task], limits=limits)
-    greedy = greedy_plan_detailed(scenario.state, [mission.task], limits=limits)
+    htn = plan_with_details(scenario.state, [mission.task], limits=limits)
+    greedy = greedy_plan_with_details(scenario.state, [mission.task], limits=limits)
     return Comparison(scenario.name, scenario.expected_solvable, htn, greedy)
 
 

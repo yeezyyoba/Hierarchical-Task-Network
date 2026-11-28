@@ -10,7 +10,7 @@ from unittest import mock
 from htn_starter import actions, domain
 from htn_starter.actions import require
 from htn_starter.greedy import greedy_plan
-from htn_starter.planner import plan_detailed
+from htn_starter.planner import plan_with_details
 from htn_starter.trace import Trace
 from htn_starter.validation import validate_plan
 
@@ -24,7 +24,7 @@ REPAIR_PLAN = ["move_to_riverbank", "repair_bridge", "cross_bridge", "collect_su
 
 def run(name: str, methods=None, **changes):
     state = replace(scenario(name).state, **changes)
-    outcome = plan_detailed(state, ["retrieve_supplies"], methods=methods)
+    outcome = plan_with_details(state, ["retrieve_supplies"], methods=methods)
     if outcome.plan is not None:
         validate_plan(state, outcome.plan)
     return outcome
@@ -94,7 +94,7 @@ class RuleChangeTests(unittest.TestCase):
             outcome = run("02_bridge_repair")
             self.assertIsNone(outcome.plan)
             trace = Trace()
-            plan_detailed(scenario("02_bridge_repair").state, ["retrieve_supplies"], trace)
+            plan_with_details(scenario("02_bridge_repair").state, ["retrieve_supplies"], trace)
             self.assertTrue(any("need at least three wood" in line for line in trace.lines))
             self.assertEqual(run("02_bridge_repair", wood=3).plan, REPAIR_PLAN)
 
