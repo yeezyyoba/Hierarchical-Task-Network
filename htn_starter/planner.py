@@ -22,6 +22,7 @@ Return values of plan():
     SearchLimitReached   -> raised when the search safeguard stopped the search
 """
 from dataclasses import dataclass
+from enum import Enum
 
 from .trace import Trace
 from .world import State
@@ -47,6 +48,42 @@ class SearchLimits:
             value = getattr(self, name)
             if type(value) is not int or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
+
+
+@dataclass
+class SearchStats:
+    """Counters that describe how much work a search did."""
+
+    expansions: int = 0
+    actions_simulated: int = 0
+    actions_rejected: int = 0
+    methods_rejected: int = 0
+    backtracks: int = 0
+    cycles_blocked: int = 0
+    deepest_level: int = 0
+
+
+class Status(Enum):
+    SUCCESS = "success"
+    FAILURE = "failure"
+    LIMIT_REACHED = "limit_reached"
+
+
+@dataclass(frozen=True)
+class PlanOutcome:
+    """Everything a caller may want to know about one planning run."""
+
+    status: Status
+    plan: list[str] | None
+    final_state: State | None
+    stats: SearchStats
+    reason: str = ""
+    limit_name: str | None = None
+    limit_value: int | None = None
+
+    @property
+    def succeeded(self) -> bool:
+        return self.status is Status.SUCCESS
 
 
 def plan(state: State, tasks: list[str], trace: Trace) -> list[str] | None:
