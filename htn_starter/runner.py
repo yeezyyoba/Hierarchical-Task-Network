@@ -38,10 +38,14 @@ class RunReport:
 
 
 def run_scenario(scenario: Scenario, tasks: tuple[str, ...] = ("retrieve_supplies",), *,
-                 limits: SearchLimits | None = None) -> RunReport:
-    """Plan a scenario, validate any plan, and compare with its expectation."""
+                 limits: SearchLimits | None = None, greedy: bool = False) -> RunReport:
+    """Plan a scenario, validate any plan, and compare with its expectation.
+
+    With greedy=True the greedy baseline plans instead of the HTN planner.
+    """
     report = RunReport(scenario, Trace())
-    outcome = plan_detailed(scenario.state, list(tasks), report.trace, limits=limits)
+    outcome = plan_detailed(scenario.state, list(tasks), report.trace, limits=limits,
+                            commit_to_first_method=greedy)
     report.outcome = outcome
     if outcome.status is Status.LIMIT_REACHED:
         report.message = (f"Search stopped: {outcome.reason}. "
@@ -99,7 +103,7 @@ def save_trace(report: RunReport, path: Path) -> None:
 
 
 def run_directory(directory: Path, limits: SearchLimits, *, markdown: bool = False,
-                  trace_dir: Path | None = None) -> int:
+                  trace_dir: Path | None = None, greedy: bool = False) -> int:
     """Run every *.json scenario in a directory and print a results table."""
     paths = sorted(directory.glob("*.json"))
     if not paths:
@@ -108,7 +112,7 @@ def run_directory(directory: Path, limits: SearchLimits, *, markdown: bool = Fal
     reports = []
     for path in paths:
         try:
-            reports.append(run_scenario(load_scenario(path), limits=limits))
+            reports.append(run_scenario(load_scenario(path), limits=limits, greedy=greedy))
         except (OSError, ValueError, TypeError) as exc:
             print(f"Scenario error in {path.name}: {exc}")
             return EXIT_PROBLEM
@@ -142,6 +146,8 @@ def main() -> int:
                         help="with --all, print the results table as Markdown")
     parser.add_argument("--trace-dir", type=Path, metavar="DIR",
                         help="with --all, save one trace file per scenario in DIR")
+    parser.add_argument("--greedy", action="store_true",
+                        help="use the greedy baseline (same method order, no backtracking)")
     parser.add_argument("-q", "--quiet", action="store_true", help="hide the planning trace")
     parser.add_argument("--stats", action="store_true", help="print search statistics")
     parser.add_argument("--trace-out", type=Path, metavar="FILE",
@@ -153,13 +159,16 @@ def main() -> int:
         parser.error(str(exc))
     if args.all or args.scenario.is_dir():
         return run_directory(PUBLIC_DIR if args.all else args.scenario, limits,
-                             markdown=args.markdown, trace_dir=args.trace_dir)
+                             markdown=args.markdown, trace_dir=args.trace_dir,
+                             greedy=args.greedy)
     try:
         scenario = load_scenario(args.scenario)
     except (OSError, ValueError, TypeError) as exc:
         print(f"Scenario error: {exc}")
         return EXIT_PROBLEM
-    report = run_scenario(scenario, limits=limits)
+    report = run_scenario(scenario, limits=limits, greedy=args.greedy)
+    if args.greedy:
+        print("Planner: greedy baseline (never revisits an earlier method choice)")
     print_report(report, show_trace=not args.quiet, show_stats=args.stats)
     if args.trace_out:
         save_trace(report, args.trace_out)

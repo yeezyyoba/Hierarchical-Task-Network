@@ -118,3 +118,14 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(len(names), 7)
         self.assertIn("02_bridge_repair.txt", names)
+
+    def test_greedy_flag_fails_the_rope_trap(self):
+        code, output = run_cli(str(public_scenarios()[1][0]), "--greedy")
+        self.assertEqual(code, 1)
+        self.assertIn("greedy baseline", output)
+        self.assertIn("greedy search does not revisit", output)
+
+    def test_greedy_all_shows_two_failures(self):
+        code, output = run_cli("--all", "--greedy")
+        self.assertEqual(code, 1)
+        self.assertIn("5/7 scenarios behaved as expected", output)
