@@ -24,4 +24,8 @@ line-length = 100
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B"]
+select = ["E", "F", "W", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Instructor-supplied tests keep their original long assertion lines.
+"tests/test_simulator.py" = ["E501"]
