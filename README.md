@@ -15,6 +15,7 @@ instructor's starter project; see [docs/STARTER_BRIEF.md](docs/STARTER_BRIEF.md)
 
 | Document | Contents |
 | --- | --- |
+| [docs/CODE_MAP.md](docs/CODE_MAP.md) | every file and the function to point at for each question |
 | [docs/HIERARCHY.md](docs/HIERARCHY.md) | every compound task, method and condition, both missions |
 | [docs/ALGORITHM.md](docs/ALGORITHM.md) | how the search, backtracking and safeguards work |
 | [docs/RESULTS.md](docs/RESULTS.md) | generated results for every scenario |
