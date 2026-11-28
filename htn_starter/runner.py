@@ -7,7 +7,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-from .planner import SearchLimitReached, plan
+from .planner import PlanOutcome, SearchLimits, Status, plan_detailed
 from .scenarios import Scenario, load_scenario
 from .trace import Trace
 from .validation import PlanValidationError, validate_plan
@@ -24,21 +24,25 @@ class RunReport:
 
     scenario: Scenario
     trace: Trace
+    outcome: PlanOutcome | None = None
     plan: list[str] | None = None
     final_state: State | None = None
     message: str = ""
     exit_code: int = EXIT_OK
 
 
-def run_scenario(scenario: Scenario, tasks: tuple[str, ...] = ("retrieve_supplies",)) -> RunReport:
+def run_scenario(scenario: Scenario, tasks: tuple[str, ...] = ("retrieve_supplies",), *,
+                 limits: SearchLimits | None = None) -> RunReport:
     """Plan a scenario, validate any plan, and compare with its expectation."""
     report = RunReport(scenario, Trace())
-    try:
-        result = plan(scenario.state, list(tasks), report.trace)
-    except SearchLimitReached as exc:
-        report.message = f"Search stopped: {exc}. This is not proof that no plan exists."
+    outcome = plan_detailed(scenario.state, list(tasks), report.trace, limits=limits)
+    report.outcome = outcome
+    if outcome.status is Status.LIMIT_REACHED:
+        report.message = (f"Search stopped: {outcome.reason}. "
+                          "This is not proof that no plan exists.")
         report.exit_code = EXIT_LIMIT
         return report
+    result = outcome.plan
     if result is None:
         report.message = "Planner reported failure (None)."
         report.exit_code = EXIT_PROBLEM if scenario.expected_solvable else EXIT_OK
@@ -70,13 +74,22 @@ def print_report(report: RunReport) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scenario", nargs="?", type=Path, default=DEFAULT)
+    defaults = SearchLimits()
+    parser.add_argument("--max-depth", type=int, default=defaults.max_depth,
+                        help=f"deepest decomposition level (default {defaults.max_depth})")
+    parser.add_argument("--max-expansions", type=int, default=defaults.max_expansions,
+                        help=f"compound-task expansion budget (default {defaults.max_expansions})")
     args = parser.parse_args()
+    try:
+        limits = SearchLimits(args.max_depth, args.max_expansions)
+    except ValueError as exc:
+        parser.error(str(exc))
     try:
         scenario = load_scenario(args.scenario)
     except (OSError, ValueError, TypeError) as exc:
         print(f"Scenario error: {exc}")
         return EXIT_PROBLEM
-    report = run_scenario(scenario)
+    report = run_scenario(scenario, limits=limits)
     print_report(report)
     return report.exit_code
 

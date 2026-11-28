@@ -51,12 +51,16 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("failure", output)
 
     def test_search_limit_exits_three(self):
-        from htn_starter.planner import SearchLimits, plan as real_plan
-
-        def tiny_budget(state, tasks, trace):
-            return real_plan(state, tasks, trace, limits=SearchLimits(max_expansions=2))
-
-        with mock.patch.object(runner, "plan", tiny_budget):
-            code, output = run_cli(str(public_scenarios()[1][0]))
+        code, output = run_cli(str(public_scenarios()[1][0]), "--max-expansions", "2")
         self.assertEqual(code, 3)
         self.assertIn("not proof that no plan exists", output)
+
+    def test_generous_limits_still_succeed(self):
+        code, _ = run_cli(str(public_scenarios()[1][0]), "--max-depth", "6")
+        self.assertEqual(code, 0)
+
+    def test_invalid_limit_is_a_usage_error(self):
+        with self.assertRaises(SystemExit) as caught, \
+                contextlib.redirect_stderr(io.StringIO()):
+            run_cli("--max-depth", "0")
+        self.assertEqual(caught.exception.code, 2)
