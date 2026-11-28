@@ -121,7 +121,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .method.current { outline: 2px solid var(--accent); }
 
 .event-log {
-  list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 110px); overflow-y: auto;
+  list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 240px); overflow-y: auto;
   font-family: var(--mono); font-size: 12.5px;
 }
 .event-log li { padding: 3px 6px; border-radius: 4px; cursor: pointer; display: flex; gap: 8px; }

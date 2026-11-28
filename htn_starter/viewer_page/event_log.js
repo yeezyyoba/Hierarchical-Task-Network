@@ -95,8 +95,14 @@ HTN.eventLog = (() => {
       listEl.appendChild(li);
       if (event.state) prev = event.state;
     });
+    // Scroll only the log box (not the whole page) so the current line is visible.
     const current = listEl.querySelector('.current');
-    if (current) current.scrollIntoView({block: 'nearest'});
+    if (current) {
+      const top = current.offsetTop - listEl.offsetTop;
+      if (top < listEl.scrollTop || top + current.offsetHeight > listEl.scrollTop + listEl.clientHeight) {
+        listEl.scrollTop = top - listEl.clientHeight + current.offsetHeight + 8;
+      }
+    }
     return greedy;
   }
 
