@@ -1,9 +1,10 @@
 # Extra scenarios
 
 Twelve additional starting states for the supplies mission, in
-`scenarios/extra/`. Each one checks a specific rule or method. The expected
-result was worked out by hand from the world rules before running the planner,
-and the planner's actual result is pinned in `tests/test_extra_scenarios.py`.
+`scenarios/extra/`. Each one checks a specific rule or method. The
+explanation under each scenario derives its expected result from the world
+rules; the planner's actual result matches and is pinned in
+`tests/test_extra_scenarios.py`, so any change in behaviour fails a test.
 
 ```sh
 python3 -m htn_starter.runner scenarios/extra            # results table
@@ -12,6 +13,36 @@ python3 -m htn_starter.runner --compare scenarios/extra  # HTN versus greedy
 
 Every state lists only what differs from the defaults: at camp, 0 wood,
 0 rope, empty store, bridge broken, no raft, supplies not collected.
+
+## Summary
+
+| Scenario | Expected | HTN | Greedy | HTN backtracks | Same result |
+| --- | --- | --- | --- | --- | --- |
+| x01_stranded_raft_repair | solvable | plan (6 actions) | plan (6 actions) | 0 | yes |
+| x02_stranded_raft_short_wood | impossible | None | None | 2 | yes |
+| x03_store_rope_rescues | solvable | plan (7 actions) | plan (7 actions) | 0 | yes |
+| x04_store_rope_avoids_trap | solvable | plan (7 actions) | plan (7 actions) | 0 | yes |
+| x05_bridge_and_raft_both_ready | solvable | plan (5 actions) | plan (5 actions) | 0 | yes |
+| x06_plenty_of_materials | solvable | plan (6 actions) | plan (6 actions) | 0 | yes |
+| x07_start_at_riverbank_trap | solvable | plan (8 actions) | None | 2 | NO |
+| x08_start_on_island | solvable | plan (3 actions) | plan (3 actions) | 0 | yes |
+| x09_collected_waiting_on_island | solvable | plan (2 actions) | plan (2 actions) | 0 | yes |
+| x10_mission_already_complete | solvable | plan (0 actions) | plan (0 actions) | 0 | yes |
+| x11_no_way_back | impossible | None | None | 3 | yes |
+| x12_extra_wood_same_trap | solvable | plan (6 actions) | None | 2 | NO |
+
+What they cover, by theme:
+
+| Theme | Scenarios |
+| --- | --- |
+| a raft on the wrong side blocks building a new one | x01, x02 |
+| materials in the camp store change the outcome | x03, x04 |
+| several plans exist; method order picks one | x05, x06 |
+| starting away from camp | x07, x08 |
+| mission partly or fully done already | x09, x10 |
+| failures discovered late | x11, x12 |
+
+Greedy fails on two of them (x07, x12), both versions of the rope trap.
 
 ## x01_stranded_raft_repair: a raft exists, but on the wrong side
 
