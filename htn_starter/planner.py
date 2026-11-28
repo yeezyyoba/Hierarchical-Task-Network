@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from .actions import ACTIONS, ActionError, apply_action
-from .domain import METHODS, method_blocker, method_name
+from .domain import METHODS, Method, method_blocker, method_name
 from .trace import Trace
 from .world import State
 
@@ -105,7 +105,8 @@ def brief(state: State) -> str:
 
 
 class _Search:
-    def __init__(self, trace: Trace):
+    def __init__(self, methods: dict[str, list[Method]], trace: Trace):
+        self.methods = methods
         self.trace = trace
         self.stats = SearchStats()
 
@@ -115,7 +116,7 @@ class _Search:
             return [], state
         head, rest = tasks[0], tasks[1:]
         self.stats.deepest_level = max(self.stats.deepest_level, head.depth)
-        if head.task in METHODS:
+        if head.task in self.methods:
             return self._expand(state, head, rest)
         if head.task not in ACTIONS:
             # A method produced a subtask nobody defined: a domain bug, not a
@@ -141,7 +142,7 @@ class _Search:
     def _expand(self, state: State, head: _Pending, rest: tuple[_Pending, ...]):
         self.stats.expansions += 1
         self.trace.record("expand", head.task, head.depth)
-        for method in METHODS[head.task]:
+        for method in self.methods[head.task]:
             subtasks = method(state)
             if subtasks is None:
                 self.stats.methods_rejected += 1
@@ -171,7 +172,7 @@ class _Search:
         return None
 
 
-def _check_inputs(state: State, tasks) -> tuple[str, ...]:
+def _check_inputs(state: State, tasks, methods: dict[str, list[Method]]) -> tuple[str, ...]:
     if not isinstance(state, State):
         raise TypeError("state must be a State")
     if isinstance(tasks, str) or not isinstance(tasks, (list, tuple)):
@@ -179,25 +180,27 @@ def _check_inputs(state: State, tasks) -> tuple[str, ...]:
     for task in tasks:
         if not isinstance(task, str):
             raise TypeError(f"task names must be strings, got {task!r}")
-    _check_known(tasks)
+    _check_known(tasks, methods)
     return tuple(tasks)
 
 
-def _check_known(tasks) -> None:
+def _check_known(tasks, methods: dict[str, list[Method]]) -> None:
     for task in tasks:
-        if task not in ACTIONS and task not in METHODS:
+        if task not in ACTIONS and task not in methods:
             raise UnknownTaskError(f"unknown task: {task!r}")
 
 
-def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None) -> PlanOutcome:
+def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None, *,
+                  methods: dict[str, list[Method]] | None = None) -> PlanOutcome:
     """Plan and report the status, plan, final simulated state and statistics.
 
     Invalid input raises TypeError or UnknownTaskError, because those are
     mistakes by the caller, not planning results.
     """
+    methods = METHODS if methods is None else methods
     trace = Trace() if trace is None else trace
-    names = _check_inputs(state, tasks)
-    search = _Search(trace)
+    names = _check_inputs(state, tasks, methods)
+    search = _Search(methods, trace)
     found = search.run(state, tuple(_Pending(t, 0) for t in names))
     if found is None:
         return PlanOutcome(Status.FAILURE, None, None, search.stats,
@@ -206,6 +209,7 @@ def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None) ->
     return PlanOutcome(Status.SUCCESS, steps, final, search.stats)
 
 
-def plan(state: State, tasks: list[str], trace: Trace) -> list[str] | None:
+def plan(state: State, tasks: list[str], trace: Trace, *,
+         methods: dict[str, list[Method]] | None = None) -> list[str] | None:
     """Return a list of primitive actions, or None if no plan exists."""
-    return plan_detailed(state, tasks, trace).plan
+    return plan_detailed(state, tasks, trace, methods=methods).plan
