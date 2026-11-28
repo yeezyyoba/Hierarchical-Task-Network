@@ -163,6 +163,8 @@ class _Search:
                               head.depth)
             return None
         self.stats.expansions += 1
+        if self.stats.expansions > self.limits.max_expansions:
+            raise _LimitHit("max_expansions", self.limits.max_expansions)
         self.trace.record("expand", head.task, head.depth)
         ancestors = head.ancestors | {key}
         for method in self.methods[head.task]:
