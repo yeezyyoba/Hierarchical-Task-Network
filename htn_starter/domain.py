@@ -34,10 +34,45 @@ Methods only describe how a task breaks down. They never apply effects:
 the planner simulates the primitive actions and finds out whether the whole
 decomposition works.
 """
+from dataclasses import dataclass
 from typing import Callable
 from .world import State
 
 Method = Callable[[State], list[str] | None]
+
+# A requirement pairs a test on the state with the reason shown when it fails.
+Requirement = tuple[Callable[[State], bool], str]
+
+
+@dataclass(frozen=True)
+class HTNMethod:
+    """One way to decompose a compound task.
+
+    Calling the method with a state returns its subtasks when every
+    requirement holds, or None when the method does not apply. An empty list
+    is a valid result: the method applies and nothing needs doing.
+    """
+
+    name: str
+    task: str
+    requirements: tuple[Requirement, ...]
+    subtasks: tuple[str, ...]
+
+    def blocker(self, state: State) -> str | None:
+        """Return the first failed requirement's reason, or None if all hold."""
+        for test, reason in self.requirements:
+            if not test(state):
+                return reason
+        return None
+
+    def __call__(self, state: State) -> list[str] | None:
+        if self.blocker(state) is not None:
+            return None
+        return list(self.subtasks)
+
+    @property
+    def __name__(self) -> str:  # lets plain functions and HTNMethod share code
+        return self.name
 
 # Compound task names.
 RETRIEVE_SUPPLIES = "retrieve_supplies"
