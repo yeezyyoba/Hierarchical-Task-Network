@@ -124,8 +124,17 @@ REACH_ISLAND = "reach_island"
 GO_TO_RIVERBANK = "go_to_riverbank"
 RETURN_TO_CAMP = "return_to_camp"
 
+# --- retrieve_supplies -------------------------------------------------------
+
+mission_complete = HTNMethod(
+    name="mission_complete",
+    task=RETRIEVE_SUPPLIES,
+    requirements=(supplies_collected(True), at("camp")),
+    subtasks=(),
+)
+
 METHODS: dict[str, list[Method]] = {
-    RETRIEVE_SUPPLIES: [],
+    RETRIEVE_SUPPLIES: [mission_complete],
     PREPARE_RESOURCES: [],
     REACH_ISLAND: [],
     GO_TO_RIVERBANK: [],
