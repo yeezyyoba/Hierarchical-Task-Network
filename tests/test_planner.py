@@ -5,7 +5,7 @@ failure is always checked with `is None`, never with truthiness.
 """
 import unittest
 
-from htn_starter.validation import validate_plan
+from htn_starter.validation import PlanValidationError, validate_plan
 from htn_starter.world import State
 
 from tests.helpers import first_index, plan_with_trace, public_scenarios, scenario
@@ -131,6 +131,19 @@ class PlannerContractTests(unittest.TestCase):
         self.assertIsNone(result)
         result, _ = plan_with_trace(State(), tasks=("cross_bridge",))
         self.assertIsNone(result)
+
+    def test_empty_plan_is_not_the_same_as_reaching_the_goal(self):
+        # An empty task list succeeds, but it does not complete the mission.
+        result, _ = plan_with_trace(State(), tasks=())
+        with self.assertRaises(PlanValidationError):
+            validate_plan(State(), result)
+
+    def test_completed_mission_needs_no_actions(self):
+        done = State(supplies_collected=True)
+        result, lines = plan_with_trace(done)
+        self.assertEqual(result, [])
+        self.assertEqual(validate_plan(done, result), done)
+        self.assertNotEqual(first_index(lines, "retrieve_supplies.mission_complete"), -1)
 
 
 class PendingFeatureTests(unittest.TestCase):
