@@ -221,7 +221,8 @@ class _HTNSearch:
         return None
 
 
-def check_planner_inputs(state: State, tasks, methods: dict[str, list[Method]]) -> tuple[str, ...]:
+def check_planner_inputs(state: State, tasks,
+                         methods: dict[str, list[Method]]) -> tuple[str, ...]:
     if not isinstance(state, State):
         raise TypeError("state must be a State")
     if isinstance(tasks, str) or not isinstance(tasks, (list, tuple)):
@@ -240,9 +241,9 @@ def check_tasks_are_known(tasks, methods: dict[str, list[Method]]) -> None:
 
 
 def plan_with_details(state: State, tasks: list[str], trace: Trace | None = None, *,
-                  methods: dict[str, list[Method]] | None = None,
-                  limits: SearchLimits | None = None,
-                  greedy: bool = False) -> PlanOutcome:
+                      methods: dict[str, list[Method]] | None = None,
+                      limits: SearchLimits | None = None,
+                      greedy: bool = False) -> PlanOutcome:
     """Plan and report the status, plan, final simulated state and statistics.
 
     Never raises SearchLimitReached: a stopped search is reported as
