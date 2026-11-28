@@ -23,6 +23,7 @@ Return values of plan():
 """
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import Callable
 
 from .actions import ACTIONS, ActionError, apply_action
 from .domain import METHODS, Method, why_method_not_applicable, method_name
@@ -105,6 +106,29 @@ class PlanOutcome:
 
 
 @dataclass(frozen=True)
+class PlanEvent:
+    """One step of the search, reported to an optional listener as it happens.
+
+    kind is one of: expand, method_rejected, method_chosen, action_ok,
+    action_failed, backtrack, task_failed, cycle, result.
+    state is the world at that moment: after the action for action_ok, and the
+    restored state for backtrack.
+    """
+
+    kind: str
+    depth: int = 0
+    task: str = ""
+    method: str = ""
+    detail: str = ""
+    subtasks: tuple[str, ...] = ()
+    state: State | None = None
+    plan: tuple[str, ...] | None = None
+
+
+EventListener = Callable[[PlanEvent], None]
+
+
+@dataclass(frozen=True)
 class _PendingTask:
     """A task waiting to be planned, with where it sits in the hierarchy."""
 
@@ -130,13 +154,20 @@ class _SearchLimitHit(Exception):
 
 class _HTNSearch:
     def __init__(self, methods: dict[str, list[Method]], limits: SearchLimits,
-                 trace: Trace, greedy: bool = False):
+                 trace: Trace, greedy: bool = False,
+                 on_event: EventListener | None = None):
         self.methods = methods
+        self.on_event = on_event
         self.limits = limits
         self.trace = trace
         # Greedy mode: keep the first applicable method even if it fails later.
         self.greedy = greedy
         self.stats = SearchStats()
+
+    def emit(self, kind: str, **fields) -> None:
+        """Report a structured event to the listener, if there is one."""
+        if self.on_event is not None:
+            self.on_event(PlanEvent(kind, **fields))
 
     def solve_tasks(self, state: State, tasks: tuple[_PendingTask, ...]):
         """Return (plan, final_state) or None if no decomposition works."""
@@ -161,9 +192,12 @@ class _HTNSearch:
         except ActionError as exc:
             self.stats.actions_rejected += 1
             self.trace.record("condition_failed", f"action {exc}", head.depth)
+            self.emit("action_failed", depth=head.depth, task=head.task,
+                      detail=str(exc).split(": ", 1)[-1], state=state)
             return None
         self.stats.actions_simulated += 1
         self.trace.record("expand", f"action {head.task} -> ok", head.depth)
+        self.emit("action_ok", depth=head.depth, task=head.task, state=after)
         found = self.solve_tasks(after, rest)
         if found is None:
             return None
@@ -180,23 +214,29 @@ class _HTNSearch:
             self.trace.record("condition_failed",
                               f"{head.task}: cycle detected (same task, same state)",
                               head.depth)
+            self.emit("cycle", depth=head.depth, task=head.task, state=state)
             return None
         self.stats.expansions += 1
         if self.stats.expansions > self.limits.max_expansions:
             raise _SearchLimitHit("max_expansions", self.limits.max_expansions)
         self.trace.record("expand", head.task, head.depth)
+        self.emit("expand", depth=head.depth, task=head.task, state=state)
         ancestors = head.ancestors | {key}
         for method in self.methods[head.task]:
             name = method_name(method)
             subtasks = method(state)
             if subtasks is None:
                 self.stats.methods_rejected += 1
-                self.trace.record("condition_failed",
-                                  f"{head.task}.{name}: {why_method_not_applicable(method, state)}",
+                reason = why_method_not_applicable(method, state)
+                self.trace.record("condition_failed", f"{head.task}.{name}: {reason}",
                                   head.depth + 1)
+                self.emit("method_rejected", depth=head.depth + 1, task=head.task,
+                          method=name, detail=reason, state=state)
                 continue
             shown = ", ".join(subtasks) if subtasks else "nothing to do"
             self.trace.record("method", f"{head.task}.{name} -> [{shown}]", head.depth + 1)
+            self.emit("method_chosen", depth=head.depth + 1, task=head.task, method=name,
+                      subtasks=tuple(subtasks), state=state)
             children = tuple(_PendingTask(t, head.depth + 1, ancestors) for t in subtasks)
             # The subtasks come first, then every task that was still waiting, so
             # a failure later in the plan also brings us back here.
@@ -208,6 +248,8 @@ class _HTNSearch:
                 self.trace.record("backtrack",
                                   f"{head.task}.{name} failed; greedy search does not "
                                   "revisit earlier choices", head.depth + 1)
+                self.emit("backtrack", depth=head.depth + 1, task=head.task, method=name,
+                          detail="greedy: no other method is tried", state=state)
                 return None
             # `state` is the unchanged state from before this method was tried,
             # so moving on to the next method is all it takes to undo the branch.
@@ -215,9 +257,13 @@ class _HTNSearch:
                               f"{head.task}.{name} led to a failure (here or in a later "
                               f"task); undoing its actions, back to: {describe_state(state)}",
                               head.depth + 1)
+            self.emit("backtrack", depth=head.depth + 1, task=head.task, method=name,
+                      detail="state restored; trying the next method", state=state)
         self.trace.record("condition_failed",
                           f"{head.task}: no remaining method leads to a complete plan",
                           head.depth)
+        self.emit("task_failed", depth=head.depth, task=head.task,
+                  detail="no remaining method leads to a complete plan", state=state)
         return None
 
 
@@ -243,7 +289,8 @@ def check_tasks_are_known(tasks, methods: dict[str, list[Method]]) -> None:
 def plan_with_details(state: State, tasks: list[str], trace: Trace | None = None, *,
                       methods: dict[str, list[Method]] | None = None,
                       limits: SearchLimits | None = None,
-                      greedy: bool = False) -> PlanOutcome:
+                      greedy: bool = False,
+                      on_event: EventListener | None = None) -> PlanOutcome:
     """Plan and report the status, plan, final simulated state and statistics.
 
     Never raises SearchLimitReached: a stopped search is reported as
@@ -253,17 +300,22 @@ def plan_with_details(state: State, tasks: list[str], trace: Trace | None = None
 
     With greedy=True the search keeps the first applicable
     method for every compound task and never tries another one (greedy).
+
+    on_event, if given, is called with a PlanEvent for every step of the
+    search. It only observes: the search and its result are the same with or
+    without it.
     """
     methods = METHODS if methods is None else methods
     limits = SearchLimits() if limits is None else limits
     trace = Trace() if trace is None else trace
     names = check_planner_inputs(state, tasks, methods)
-    search = _HTNSearch(methods, limits, trace, greedy)
+    search = _HTNSearch(methods, limits, trace, greedy, on_event)
     try:
         found = search.solve_tasks(state, tuple(_PendingTask(t, 0) for t in names))
     except _SearchLimitHit as hit:
         reason = f"search limit reached: {hit.limit} = {hit.value}"
         trace.record("plan", f"STOPPED: {reason} (this is not a proof of failure)")
+        search.emit("result", detail="limit_reached")
         return PlanOutcome(Status.LIMIT_REACHED, None, None, search.stats, reason,
                            hit.limit, hit.value)
     if found is None:
@@ -271,11 +323,13 @@ def plan_with_details(state: State, tasks: list[str], trace: Trace | None = None
             trace.record("plan", "FAILED: the greedy choices led to a dead end; returning None")
         else:
             trace.record("plan", "FAILED: no method combination works; returning None")
+        search.emit("result", detail="failure")
         return PlanOutcome(Status.FAILURE, None, None, search.stats,
                            "every applicable method was tried")
     steps, final = found
     shown = ", ".join(steps) if steps else "empty plan, nothing to do"
     trace.record("plan", f"FOUND ({len(steps)} actions): [{shown}]")
+    search.emit("result", detail="success", plan=tuple(steps), state=final)
     return PlanOutcome(Status.SUCCESS, steps, final, search.stats)
 
 
