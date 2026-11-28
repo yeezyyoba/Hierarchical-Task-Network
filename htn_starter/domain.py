@@ -186,10 +186,26 @@ walk_from_camp = HTNMethod(
     subtasks=("move_to_riverbank",),
 )
 
+# --- reach_island ------------------------------------------------------------
+
+already_on_island = HTNMethod(
+    name="already_on_island",
+    task=REACH_ISLAND,
+    requirements=(at("island"),),
+    subtasks=(),
+)
+
+cross_usable_bridge = HTNMethod(
+    name="cross_usable_bridge",
+    task=REACH_ISLAND,
+    requirements=(not_at("island"), bridge_usable()),
+    subtasks=(GO_TO_RIVERBANK, "cross_bridge"),
+)
+
 METHODS: dict[str, list[Method]] = {
     RETRIEVE_SUPPLIES: [mission_complete, return_with_supplies, full_trip],
     PREPARE_RESOURCES: [gather_at_camp, walk_back_and_gather, skip_preparation],
-    REACH_ISLAND: [],
+    REACH_ISLAND: [already_on_island, cross_usable_bridge],
     GO_TO_RIVERBANK: [already_at_riverbank, walk_from_camp],
     RETURN_TO_CAMP: [],
 }
