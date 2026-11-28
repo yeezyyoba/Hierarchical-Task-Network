@@ -129,10 +129,13 @@ class _LimitHit(Exception):
 
 
 class _Search:
-    def __init__(self, methods: dict[str, list[Method]], limits: SearchLimits, trace: Trace):
+    def __init__(self, methods: dict[str, list[Method]], limits: SearchLimits,
+                 trace: Trace, commit_to_first_method: bool = False):
         self.methods = methods
         self.limits = limits
         self.trace = trace
+        # Greedy mode: keep the first applicable method even if it fails later.
+        self.greedy = commit_to_first_method
         self.stats = SearchStats()
 
     def run(self, state: State, tasks: tuple[_Pending, ...]):
@@ -199,6 +202,11 @@ class _Search:
             if found is not None:
                 return found
             self.stats.backtracks += 1
+            if self.greedy:
+                self.trace.record("backtrack",
+                                  f"{head.task}.{name} failed; greedy search does not "
+                                  "revisit earlier choices", head.depth + 1)
+                return None
             # `state` is the unchanged state from before this method was tried,
             # so moving on to the next method is all it takes to undo the branch.
             self.trace.record("backtrack",
@@ -231,19 +239,23 @@ def _check_known(tasks, methods: dict[str, list[Method]]) -> None:
 
 def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None, *,
                   methods: dict[str, list[Method]] | None = None,
-                  limits: SearchLimits | None = None) -> PlanOutcome:
+                  limits: SearchLimits | None = None,
+                  commit_to_first_method: bool = False) -> PlanOutcome:
     """Plan and report the status, plan, final simulated state and statistics.
 
     Never raises SearchLimitReached: a stopped search is reported as
     Status.LIMIT_REACHED. Invalid input still raises TypeError or
     UnknownTaskError, because those are mistakes by the caller, not planning
     results.
+
+    With commit_to_first_method=True the search keeps the first applicable
+    method for every compound task and never tries another one (greedy).
     """
     methods = METHODS if methods is None else methods
     limits = SearchLimits() if limits is None else limits
     trace = Trace() if trace is None else trace
     names = _check_inputs(state, tasks, methods)
-    search = _Search(methods, limits, trace)
+    search = _Search(methods, limits, trace, commit_to_first_method)
     try:
         found = search.run(state, tuple(_Pending(t, 0) for t in names))
     except _LimitHit as hit:
