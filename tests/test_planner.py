@@ -366,7 +366,20 @@ class GreedyComparisonTests(unittest.TestCase):
         self.assertNotEqual(first_index(htn_lines, "[method]", "repair_and_cross_bridge"), -1)
 
 
-class PendingFeatureTests(unittest.TestCase):
-    @unittest.skip('TODO: add repair_bridge_and_return without changing search')
+class SecondMissionTests(unittest.TestCase):
     def test_second_mission(self):
-        self.fail('Add methods and use validate_plan with a new goal predicate')
+        # Same plan() function, different top-level task and goal predicate.
+        from htn_starter.missions import BRIDGE
+
+        cases = {
+            State(bridge_usable=True): [],
+            State(store_wood=2): ["gather_materials", "move_to_riverbank", "repair_bridge",
+                                  "move_to_camp"],
+            State(wood=1): None,
+        }
+        for start, expected in cases.items():
+            with self.subTest(start=start):
+                result = plan(start, [BRIDGE.task], Trace())
+                self.assertEqual(result, expected)
+                if result is not None:
+                    self.assertTrue(BRIDGE.goal(validate_plan(start, result, goal=BRIDGE.goal)))
