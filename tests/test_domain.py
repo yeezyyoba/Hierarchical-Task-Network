@@ -30,7 +30,7 @@ class DomainStructureTests(unittest.TestCase):
         names = [d.method_name(m) for m in d.METHODS[d.REACH_ISLAND]]
         self.assertLess(names.index("build_new_raft"), names.index("repair_and_cross_bridge"))
 
-    def test_check_domain_reports_problems(self):
+    def test_check_methods_are_valid_reports_problems(self):
         with self.assertRaisesRegex(d.DomainError, "no methods"):
             d.check_methods_are_valid({"empty_task": []})
         with self.assertRaisesRegex(d.DomainError, "primitive action"):
