@@ -76,3 +76,19 @@ With 3 wood and 2 rope, either crossing works. `build_new_raft` comes first and 
 **Greedy:** same result
 
 `prepare_resources` has nothing to gather and `reach_island.already_on_island` needs no actions, so the plan starts straight with `collect_supplies`, then crosses back. Shows that methods with an empty list of subtasks are applicable and contribute no actions.
+
+## x09_collected_waiting_on_island: supplies already collected, still on the island
+
+**Start:** location=island, rope=1, supplies_collected=True, raft_location=island  
+**Expected:** solvable · **Plan:** cross_raft, move_to_camp  
+**Greedy:** same result
+
+`retrieve_supplies.return_with_supplies` applies, so only `return_to_camp` is planned: the raft is on the island with the character, so `cross_back_by_raft` takes it across and the character walks to camp. Collecting again is never attempted (it would fail: supplies already collected).
+
+## x10_mission_already_complete: nothing left to do
+
+**Start:** supplies_collected=True  
+**Expected:** solvable · **Plan:** []  
+**Greedy:** same result
+
+At camp with the supplies. `mission_complete` applies with no subtasks, so the planner returns `[]`: success with an empty plan, not `None`. The validator confirms the goal already holds. This is the case where `if not result` would wrongly report failure.
