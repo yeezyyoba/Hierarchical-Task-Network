@@ -1,17 +1,20 @@
 # How the planner searches
 
 `plan(state, tasks, trace)` works on an ordered list of tasks. It always looks
-at the first task and keeps the rest waiting.
+at the first task and keeps the rest waiting. The code is in
+`htn_starter/planner.py`, class `_HTNSearch`: `solve_tasks` picks the next
+task, `expand_compound_task` tries methods and backtracks, and
+`apply_primitive_action` simulates an action.
 
 ```
-run(state, [first, *rest])
+solve_tasks(state, [first, *rest])
     no tasks left            -> success: return the actions collected so far
     first is primitive       -> simulate it on `state`
                                   preconditions fail -> this branch fails
-                                  otherwise          -> run(new_state, rest)
+                                  otherwise          -> solve_tasks(new_state, rest)
     first is compound        -> for each method, in order:
                                   conditions fail    -> trace why, try the next
-                                  conditions hold    -> run(state, subtasks + rest)
+                                  conditions hold    -> solve_tasks(state, subtasks + rest)
                                   that succeeded     -> return it
                                   that failed        -> backtrack, try the next
                                 no method worked   -> this branch fails

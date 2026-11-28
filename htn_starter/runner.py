@@ -105,9 +105,9 @@ def save_trace(report: RunReport, path: Path) -> None:
                     f"{report.message}\n", encoding="utf-8")
 
 
-def run_all_scenarios_in_folder(directory: Path, limits: SearchLimits, *, markdown: bool = False,
-                  trace_dir: Path | None = None, greedy: bool = False,
-                  mission: Mission = SUPPLIES) -> int:
+def run_all_scenarios_in_folder(directory: Path, limits: SearchLimits, *,
+                                markdown: bool = False, trace_dir: Path | None = None,
+                                greedy: bool = False, mission: Mission = SUPPLIES) -> int:
     """Run every *.json scenario in a directory and print a results table."""
     paths = sorted(directory.glob("*.json"))
     if not paths:
