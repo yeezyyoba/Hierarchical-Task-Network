@@ -24,6 +24,7 @@ Return values of plan():
 from dataclasses import dataclass
 from enum import Enum
 
+from .actions import ActionError, apply_action
 from .trace import Trace
 from .world import State
 
@@ -103,7 +104,21 @@ class _Search:
         """Return (plan, final_state) or None if no decomposition works."""
         if not tasks:
             return [], state
-        raise NotImplementedError("only the empty task list is handled so far")
+        head, rest = tasks[0], tasks[1:]
+        return self._simulate(state, head, rest)
+
+    def _simulate(self, state: State, head: _Pending, rest: tuple[_Pending, ...]):
+        try:
+            after = apply_action(state, head.task)
+        except ActionError as exc:
+            self.trace.record("condition_failed", f"action {exc}", head.depth)
+            return None
+        self.trace.record("expand", f"action {head.task} -> ok", head.depth)
+        found = self.run(after, rest)
+        if found is None:
+            return None
+        steps, final = found
+        return [head.task, *steps], final
 
 
 def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None) -> PlanOutcome:
