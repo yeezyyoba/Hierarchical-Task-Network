@@ -105,7 +105,7 @@ class PlanOutcome:
 
 
 @dataclass(frozen=True)
-class _Pending:
+class _PendingTask:
     """A task waiting to be planned, with where it sits in the hierarchy."""
 
     task: str
@@ -114,7 +114,7 @@ class _Pending:
     ancestors: frozenset = field(default_factory=frozenset)
 
 
-def brief(state: State) -> str:
+def describe_state(state: State) -> str:
     """One-line state summary used in backtrack messages."""
     raft = state.raft_location or "none"
     bridge = "usable" if state.bridge_usable else "broken"
@@ -122,13 +122,13 @@ def brief(state: State) -> str:
             f"bridge {bridge}, raft {raft}")
 
 
-class _LimitHit(Exception):
+class _SearchLimitHit(Exception):
     def __init__(self, limit: str, value: int):
         self.limit = limit
         self.value = value
 
 
-class _Search:
+class _HTNSearch:
     def __init__(self, methods: dict[str, list[Method]], limits: SearchLimits,
                  trace: Trace, commit_to_first_method: bool = False):
         self.methods = methods
@@ -138,23 +138,24 @@ class _Search:
         self.greedy = commit_to_first_method
         self.stats = SearchStats()
 
-    def run(self, state: State, tasks: tuple[_Pending, ...]):
+    def solve_tasks(self, state: State, tasks: tuple[_PendingTask, ...]):
         """Return (plan, final_state) or None if no decomposition works."""
         if not tasks:
             return [], state
         head, rest = tasks[0], tasks[1:]
         self.stats.deepest_level = max(self.stats.deepest_level, head.depth)
         if head.depth > self.limits.max_depth:
-            raise _LimitHit("max_depth", self.limits.max_depth)
+            raise _SearchLimitHit("max_depth", self.limits.max_depth)
         if head.task in self.methods:
-            return self._expand(state, head, rest)
+            return self.expand_compound_task(state, head, rest)
         if head.task not in ACTIONS:
             # A method produced a subtask nobody defined: a domain bug, not a
             # planning failure, so stop loudly instead of returning None.
             raise UnknownTaskError(f"unknown subtask: {head.task!r}")
-        return self._simulate(state, head, rest)
+        return self.apply_primitive_action(state, head, rest)
 
-    def _simulate(self, state: State, head: _Pending, rest: tuple[_Pending, ...]):
+    def apply_primitive_action(self, state: State, head: _PendingTask,
+                               rest: tuple[_PendingTask, ...]):
         try:
             after = apply_action(state, head.task)
         except ActionError as exc:
@@ -163,13 +164,14 @@ class _Search:
             return None
         self.stats.actions_simulated += 1
         self.trace.record("expand", f"action {head.task} -> ok", head.depth)
-        found = self.run(after, rest)
+        found = self.solve_tasks(after, rest)
         if found is None:
             return None
         steps, final = found
         return [head.task, *steps], final
 
-    def _expand(self, state: State, head: _Pending, rest: tuple[_Pending, ...]):
+    def expand_compound_task(self, state: State, head: _PendingTask,
+                             rest: tuple[_PendingTask, ...]):
         # Expanding the same task in the same state inside itself can only
         # repeat forever, so that branch is cut off as a failure.
         key = (head.task, state)
@@ -181,7 +183,7 @@ class _Search:
             return None
         self.stats.expansions += 1
         if self.stats.expansions > self.limits.max_expansions:
-            raise _LimitHit("max_expansions", self.limits.max_expansions)
+            raise _SearchLimitHit("max_expansions", self.limits.max_expansions)
         self.trace.record("expand", head.task, head.depth)
         ancestors = head.ancestors | {key}
         for method in self.methods[head.task]:
@@ -195,10 +197,10 @@ class _Search:
                 continue
             shown = ", ".join(subtasks) if subtasks else "nothing to do"
             self.trace.record("method", f"{head.task}.{name} -> [{shown}]", head.depth + 1)
-            children = tuple(_Pending(t, head.depth + 1, ancestors) for t in subtasks)
+            children = tuple(_PendingTask(t, head.depth + 1, ancestors) for t in subtasks)
             # The subtasks come first, then every task that was still waiting, so
             # a failure later in the plan also brings us back here.
-            found = self.run(state, children + rest)
+            found = self.solve_tasks(state, children + rest)
             if found is not None:
                 return found
             self.stats.backtracks += 1
@@ -211,7 +213,7 @@ class _Search:
             # so moving on to the next method is all it takes to undo the branch.
             self.trace.record("backtrack",
                               f"{head.task}.{name} led to a failure (here or in a later "
-                              f"task); undoing its actions, back to: {brief(state)}",
+                              f"task); undoing its actions, back to: {describe_state(state)}",
                               head.depth + 1)
         self.trace.record("condition_failed",
                           f"{head.task}: no remaining method leads to a complete plan",
@@ -219,7 +221,7 @@ class _Search:
         return None
 
 
-def _check_inputs(state: State, tasks, methods: dict[str, list[Method]]) -> tuple[str, ...]:
+def check_planner_inputs(state: State, tasks, methods: dict[str, list[Method]]) -> tuple[str, ...]:
     if not isinstance(state, State):
         raise TypeError("state must be a State")
     if isinstance(tasks, str) or not isinstance(tasks, (list, tuple)):
@@ -227,11 +229,11 @@ def _check_inputs(state: State, tasks, methods: dict[str, list[Method]]) -> tupl
     for task in tasks:
         if not isinstance(task, str):
             raise TypeError(f"task names must be strings, got {task!r}")
-    _check_known(tasks, methods)
+    check_tasks_are_known(tasks, methods)
     return tuple(tasks)
 
 
-def _check_known(tasks, methods: dict[str, list[Method]]) -> None:
+def check_tasks_are_known(tasks, methods: dict[str, list[Method]]) -> None:
     for task in tasks:
         if task not in ACTIONS and task not in methods:
             raise UnknownTaskError(f"unknown task: {task!r}")
@@ -254,11 +256,11 @@ def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None, *,
     methods = METHODS if methods is None else methods
     limits = SearchLimits() if limits is None else limits
     trace = Trace() if trace is None else trace
-    names = _check_inputs(state, tasks, methods)
-    search = _Search(methods, limits, trace, commit_to_first_method)
+    names = check_planner_inputs(state, tasks, methods)
+    search = _HTNSearch(methods, limits, trace, commit_to_first_method)
     try:
-        found = search.run(state, tuple(_Pending(t, 0) for t in names))
-    except _LimitHit as hit:
+        found = search.solve_tasks(state, tuple(_PendingTask(t, 0) for t in names))
+    except _SearchLimitHit as hit:
         reason = f"search limit reached: {hit.limit} = {hit.value}"
         trace.record("plan", f"STOPPED: {reason} (this is not a proof of failure)")
         return PlanOutcome(Status.LIMIT_REACHED, None, None, search.stats, reason,
