@@ -86,5 +86,38 @@ class PlanOutcome:
         return self.status is Status.SUCCESS
 
 
+@dataclass(frozen=True)
+class _Pending:
+    """A task waiting to be planned, with where it sits in the hierarchy."""
+
+    task: str
+    depth: int
+
+
+class _Search:
+    def __init__(self, trace: Trace):
+        self.trace = trace
+        self.stats = SearchStats()
+
+    def run(self, state: State, tasks: tuple[_Pending, ...]):
+        """Return (plan, final_state) or None if no decomposition works."""
+        if not tasks:
+            return [], state
+        raise NotImplementedError("only the empty task list is handled so far")
+
+
+def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None) -> PlanOutcome:
+    """Plan and report the status, plan, final simulated state and statistics."""
+    trace = Trace() if trace is None else trace
+    search = _Search(trace)
+    found = search.run(state, tuple(_Pending(t, 0) for t in tasks))
+    if found is None:
+        return PlanOutcome(Status.FAILURE, None, None, search.stats,
+                           "every applicable method was tried")
+    steps, final = found
+    return PlanOutcome(Status.SUCCESS, steps, final, search.stats)
+
+
 def plan(state: State, tasks: list[str], trace: Trace) -> list[str] | None:
-    raise NotImplementedError("search is not implemented yet")
+    """Return a list of primitive actions, or None if no plan exists."""
+    return plan_detailed(state, tasks, trace).plan
