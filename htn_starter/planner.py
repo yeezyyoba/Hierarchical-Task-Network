@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from .actions import ACTIONS, ActionError, apply_action
-from .domain import METHODS, Method, method_blocker, method_name
+from .domain import METHODS, Method, why_method_not_applicable, method_name
 from .trace import Trace
 from .world import State
 
@@ -192,7 +192,7 @@ class _HTNSearch:
             if subtasks is None:
                 self.stats.methods_rejected += 1
                 self.trace.record("condition_failed",
-                                  f"{head.task}.{name}: {method_blocker(method, state)}",
+                                  f"{head.task}.{name}: {why_method_not_applicable(method, state)}",
                                   head.depth + 1)
                 continue
             shown = ", ".join(subtasks) if subtasks else "nothing to do"

@@ -71,7 +71,7 @@ class HTNMethod:
     requirements: tuple[Requirement, ...]
     subtasks: tuple[str, ...]
 
-    def blocker(self, state: State) -> str | None:
+    def why_not_applicable(self, state: State) -> str | None:
         """Return the first failed requirement's reason, or None if all hold."""
         for test, reason in self.requirements:
             if not test(state):
@@ -79,7 +79,7 @@ class HTNMethod:
         return None
 
     def __call__(self, state: State) -> list[str] | None:
-        if self.blocker(state) is not None:
+        if self.why_not_applicable(state) is not None:
             return None
         return list(self.subtasks)
 
@@ -350,9 +350,9 @@ def method_name(method: Method) -> str:
     return getattr(method, "__name__", repr(method))
 
 
-def method_blocker(method: Method, state: State) -> str:
+def why_method_not_applicable(method: Method, state: State) -> str:
     """Explain why a method returned None, as precisely as the method allows."""
-    explain = getattr(method, "blocker", None)
+    explain = getattr(method, "why_not_applicable", None)
     reason = explain(state) if callable(explain) else None
     return reason or "method conditions not met"
 
@@ -361,7 +361,7 @@ class DomainError(ValueError):
     """The method registry is inconsistent."""
 
 
-def check_domain(methods: dict[str, list[Method]] | None = None) -> None:
+def check_methods_are_valid(methods: dict[str, list[Method]] | None = None) -> None:
     """Raise DomainError if the registry has mistakes a planner would trip on.
 
     Checks that compound names do not shadow primitive actions, that every

@@ -12,7 +12,7 @@ def applicable(task: str, state: State) -> list[str]:
 
 class DomainStructureTests(unittest.TestCase):
     def test_registry_is_consistent(self):
-        d.check_domain()
+        d.check_methods_are_valid()
 
     def test_compound_and_primitive_names_do_not_overlap(self):
         for task in d.METHODS:
@@ -32,9 +32,9 @@ class DomainStructureTests(unittest.TestCase):
 
     def test_check_domain_reports_problems(self):
         with self.assertRaisesRegex(d.DomainError, "no methods"):
-            d.check_domain({"empty_task": []})
+            d.check_methods_are_valid({"empty_task": []})
         with self.assertRaisesRegex(d.DomainError, "primitive action"):
-            d.check_domain({"cross_raft": [d.already_at_camp]})
+            d.check_methods_are_valid({"cross_raft": [d.already_at_camp]})
 
 
 class MethodConditionTests(unittest.TestCase):
@@ -83,9 +83,9 @@ class MethodConditionTests(unittest.TestCase):
                          ["cross_back_by_bridge", "cross_back_by_raft"])
 
     def test_blocker_reasons_are_specific(self):
-        self.assertEqual(d.method_blocker(d.repair_and_cross_bridge, State(wood=1)),
+        self.assertEqual(d.why_method_not_applicable(d.repair_and_cross_bridge, State(wood=1)),
                          "need at least 2 wood")
-        self.assertEqual(d.method_blocker(d.use_existing_raft, State()),
+        self.assertEqual(d.why_method_not_applicable(d.use_existing_raft, State()),
                          "no raft at riverbank")
-        self.assertEqual(d.method_blocker(d.cross_usable_bridge, State()),
+        self.assertEqual(d.why_method_not_applicable(d.cross_usable_bridge, State()),
                          "bridge is broken")
