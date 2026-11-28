@@ -6,7 +6,14 @@ failure is always checked with `is None`, never with truthiness.
 import unittest
 from dataclasses import asdict
 
-from htn_starter.planner import Status, UnknownTaskError, plan, plan_detailed
+from htn_starter.planner import (
+    SearchLimitReached,
+    SearchLimits,
+    Status,
+    UnknownTaskError,
+    plan,
+    plan_detailed,
+)
 from htn_starter.trace import Trace
 from htn_starter.validation import PlanValidationError, validate_plan
 from htn_starter.world import State
@@ -243,6 +250,58 @@ class CycleTests(unittest.TestCase):
     def test_mutual_recursion_is_detected(self):
         domain = {"ping": [lambda s: ["pong"]], "pong": [lambda s: ["ping"]]}
         self.assertIsNone(plan_with_trace(State(), tasks=["ping"], methods=domain)[0])
+
+
+class SearchLimitTests(unittest.TestCase):
+    def test_depth_limit_raises_from_plan(self):
+        with self.assertRaises(SearchLimitReached) as caught:
+            plan(State(), ["t0"], Trace(), methods=chain_domain(60),
+                 limits=SearchLimits(max_depth=10))
+        self.assertEqual(caught.exception.limit, "max_depth")
+        self.assertEqual(caught.exception.value, 10)
+
+    def test_shallow_enough_chain_succeeds(self):
+        result = plan(State(), ["t0"], Trace(), methods=chain_domain(8),
+                      limits=SearchLimits(max_depth=10))
+        self.assertEqual(result, [])
+
+    def test_expansion_budget_raises_from_plan(self):
+        with self.assertRaises(SearchLimitReached) as caught:
+            plan(State(), ["x0"], Trace(), methods=exploding_domain(20),
+                 limits=SearchLimits(max_expansions=500))
+        self.assertEqual(caught.exception.limit, "max_expansions")
+        self.assertEqual(caught.exception.stats.expansions, 501)
+
+    def test_limit_is_reported_separately_from_failure(self):
+        small = plan_detailed(State(), ["x0"], methods=exploding_domain(4))
+        big = plan_detailed(State(), ["x0"], methods=exploding_domain(20),
+                            limits=SearchLimits(max_expansions=500))
+        self.assertIs(small.status, Status.FAILURE)
+        self.assertIs(big.status, Status.LIMIT_REACHED)
+        self.assertIsNone(big.plan)
+        self.assertIn("max_expansions", big.reason)
+
+    def test_limit_trace_says_it_is_not_a_proof(self):
+        trace = Trace()
+        plan_detailed(State(), ["t0"], trace, methods=chain_domain(60),
+                      limits=SearchLimits(max_depth=5))
+        self.assertIn("not a proof of failure", trace.lines[-1])
+
+    def test_tight_limits_stop_a_real_scenario(self):
+        with self.assertRaises(SearchLimitReached):
+            plan(scenario("02_bridge_repair").state, ["retrieve_supplies"], Trace(),
+                 limits=SearchLimits(max_expansions=3))
+
+    def test_default_limits_are_ample_for_public_scenarios(self):
+        for _, case in public_scenarios():
+            outcome = plan_detailed(case.state, ["retrieve_supplies"])
+            self.assertIsNot(outcome.status, Status.LIMIT_REACHED)
+            self.assertLess(outcome.stats.expansions, 100)
+
+    def test_invalid_limits_are_rejected(self):
+        for bad in ({"max_depth": 0}, {"max_expansions": -1}, {"max_depth": 2.5}):
+            with self.subTest(limits=bad), self.assertRaises(ValueError):
+                SearchLimits(**bad)
 
 
 class PendingFeatureTests(unittest.TestCase):
