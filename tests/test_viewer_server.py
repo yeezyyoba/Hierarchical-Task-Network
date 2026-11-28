@@ -114,3 +114,11 @@ class ViewerServerTests(unittest.TestCase):
             with self.subTest(endpoint=path):
                 self.assertIn(path, ("/api/scenarios", "/api/hierarchy", "/api/plan",
                                      "/api/act", "/api/actions"))
+
+    def test_act_reports_whether_the_goal_is_met(self):
+        near = {"location": "riverbank", "rope": 1, "supplies_collected": True}
+        _, done = self.post("/api/act", {"state": near, "action": "move_to_camp"})
+        self.assertTrue(done["goal_met"])
+        _, bridge = self.post("/api/act", {"state": near, "action": "move_to_camp",
+                                           "mission": "repair_bridge_and_return"})
+        self.assertFalse(bridge["goal_met"])

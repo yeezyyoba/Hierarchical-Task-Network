@@ -117,8 +117,12 @@ def handle_plan_request(data: dict) -> dict:
 
 
 def handle_act_request(data: dict) -> dict:
-    """Try one primitive action; report the new state or why it was refused."""
+    """Try one primitive action; report the new state or why it was refused.
+
+    goal_met says whether the mission's goal holds afterwards.
+    """
     state = state_from_dict(data.get("state", {}))
+    mission = MISSIONS[str(data.get("mission", "retrieve_supplies"))]
     action = str(data.get("action", ""))
     if action not in ACTIONS:
         raise ValueError(f"unknown action: {action!r}")
@@ -126,8 +130,9 @@ def handle_act_request(data: dict) -> dict:
         after = apply_action(state, action)
     except ActionError as exc:
         return {"ok": False, "action": action, "reason": str(exc).split(": ", 1)[-1],
-                "state": state_to_dict(state)}
-    return {"ok": True, "action": action, "state": state_to_dict(after)}
+                "state": state_to_dict(state), "goal_met": mission.goal(state)}
+    return {"ok": True, "action": action, "state": state_to_dict(after),
+            "goal_met": mission.goal(after)}
 
 
 def make_server(port: int = 8765) -> ThreadingHTTPServer:
