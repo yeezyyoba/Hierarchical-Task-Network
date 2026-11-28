@@ -44,3 +44,19 @@ The inventory alone is scenario 04 (impossible). `prepare_resources.gather_at_ca
 **Greedy:** same result
 
 This is the rope trap with one extra rope waiting at camp. After gathering there are 2 wood and 2 rope, so the first crossing tried, `build_new_raft`, now works and no backtracking is needed. Greedy also succeeds. Whether a method choice is a trap depends on the whole state, not on the method itself.
+
+## x05_bridge_and_raft_both_ready: two free crossings: method order decides
+
+**Start:** rope=1, bridge_usable=True, raft_location=riverbank  
+**Expected:** solvable · **Plan:** move_to_riverbank, cross_bridge, collect_supplies, cross_bridge, move_to_camp  
+**Greedy:** same result
+
+Both `cross_usable_bridge` and `use_existing_raft` apply and both work. The planner returns the first plan it finds, so the bridge (listed earlier) is used and the raft is left alone. A first-valid-plan search is not an optimiser; changing the method order would change the plan but not whether one exists.
+
+## x06_plenty_of_materials: enough for any strategy
+
+**Start:** wood=3, rope=2  
+**Expected:** solvable · **Plan:** move_to_riverbank, build_raft, cross_raft, collect_supplies, cross_raft, move_to_camp  
+**Greedy:** same result
+
+With 3 wood and 2 rope, either crossing works. `build_new_raft` comes first and leaves 1 rope for collection, so the planner uses the raft without backtracking. The bridge would also have worked: the plan is valid, not necessarily the only or cheapest one.
