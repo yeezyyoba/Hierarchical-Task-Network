@@ -34,6 +34,20 @@ class UnknownTaskError(ValueError):
     """A task is neither a primitive action nor a compound task with methods."""
 
 
+class SearchLimitReached(RuntimeError):
+    """The search safeguard stopped planning before an answer was found.
+
+    This is not the same as failure: failure means every option was explored
+    and none worked, while this means the planner gave up early.
+    """
+
+    def __init__(self, limit: str, value: int, stats: "SearchStats"):
+        super().__init__(f"search limit reached: {limit} = {value}")
+        self.limit = limit
+        self.value = value
+        self.stats = stats
+
+
 @dataclass(frozen=True)
 class SearchLimits:
     """Safeguards that stop a runaway search.
@@ -245,5 +259,12 @@ def plan_detailed(state: State, tasks: list[str], trace: Trace | None = None, *,
 def plan(state: State, tasks: list[str], trace: Trace, *,
          methods: dict[str, list[Method]] | None = None,
          limits: SearchLimits | None = None) -> list[str] | None:
-    """Return a list of primitive actions, or None if no plan exists."""
-    return plan_detailed(state, tasks, trace, methods=methods, limits=limits).plan
+    """Return a list of primitive actions, or None if no plan exists.
+
+    Raises SearchLimitReached if the safeguard stops the search, so a stopped
+    search is never mistaken for an ordinary failure.
+    """
+    outcome = plan_detailed(state, tasks, trace, methods=methods, limits=limits)
+    if outcome.status is Status.LIMIT_REACHED:
+        raise SearchLimitReached(outcome.limit_name, outcome.limit_value, outcome.stats)
+    return outcome.plan
