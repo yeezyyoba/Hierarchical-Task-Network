@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "htn-island-planner"
+version = "0.1.0"
+description = "Hierarchical Task Network planner for the island-supplies mission (standard library only)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Eyob Nebyou" }]
+keywords = ["htn", "ai-planning", "task-decomposition", "backtracking"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["htn_starter*"]
