@@ -1,0 +1,51 @@
+"""End-to-end checks of the command-line runner and its exit codes."""
+import contextlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from dataclasses import asdict
+from pathlib import Path
+from unittest import mock
+
+from htn_starter import runner
+from htn_starter.world import State
+
+from tests.helpers import public_scenarios
+
+
+def run_cli(*args: str) -> tuple[int, str]:
+    out = io.StringIO()
+    with mock.patch.object(sys, "argv", ["runner", *args]), contextlib.redirect_stdout(out):
+        code = runner.main()
+    return code, out.getvalue()
+
+
+class RunnerTests(unittest.TestCase):
+    def test_every_public_scenario_exits_zero(self):
+        for path, _ in public_scenarios():
+            with self.subTest(scenario=path.name):
+                code, output = run_cli(str(path))
+                self.assertEqual(code, 0, output)
+                self.assertIn("Planning trace:", output)
+
+    def test_success_prints_the_validated_plan(self):
+        code, output = run_cli(str(public_scenarios()[1][0]))
+        self.assertEqual(code, 0)
+        self.assertIn("Validated plan:", output)
+        self.assertIn("[backtrack]", output)
+
+    def test_missing_file_exits_one(self):
+        code, output = run_cli("does/not/exist.json")
+        self.assertEqual(code, 1)
+        self.assertIn("Scenario error", output)
+
+    def test_wrong_expectation_exits_one(self):
+        data = {"name": "mislabelled", "expected_solvable": True, "state": asdict(State())}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "mislabelled.json"
+            path.write_text(json.dumps(data))
+            code, output = run_cli(str(path))
+        self.assertEqual(code, 1)
+        self.assertIn("failure", output)
