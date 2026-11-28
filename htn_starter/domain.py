@@ -170,10 +170,26 @@ skip_preparation = HTNMethod(
     subtasks=(),
 )
 
+# --- go_to_riverbank (shared helper task) -------------------------------------
+
+already_at_riverbank = HTNMethod(
+    name="already_at_riverbank",
+    task=GO_TO_RIVERBANK,
+    requirements=(at("riverbank"),),
+    subtasks=(),
+)
+
+walk_from_camp = HTNMethod(
+    name="walk_from_camp",
+    task=GO_TO_RIVERBANK,
+    requirements=(at("camp"),),
+    subtasks=("move_to_riverbank",),
+)
+
 METHODS: dict[str, list[Method]] = {
     RETRIEVE_SUPPLIES: [mission_complete, return_with_supplies, full_trip],
     PREPARE_RESOURCES: [gather_at_camp, walk_back_and_gather, skip_preparation],
     REACH_ISLAND: [],
-    GO_TO_RIVERBANK: [],
+    GO_TO_RIVERBANK: [already_at_riverbank, walk_from_camp],
     RETURN_TO_CAMP: [],
 }
