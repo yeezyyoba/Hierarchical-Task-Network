@@ -304,6 +304,28 @@ class SearchLimitTests(unittest.TestCase):
                 SearchLimits(**bad)
 
 
+class StatisticsTests(unittest.TestCase):
+    def stats(self, name):
+        return plan_detailed(scenario(name).state, ["retrieve_supplies"]).stats
+
+    def test_direct_success_needs_no_backtracking(self):
+        for name in ("01_working_bridge", "03_new_raft", "07_existing_raft"):
+            with self.subTest(scenario=name):
+                self.assertEqual(self.stats(name).backtracks, 0)
+
+    def test_rope_trap_backtracks(self):
+        stats = self.stats("02_bridge_repair")
+        self.assertGreaterEqual(stats.backtracks, 1)
+        self.assertEqual(stats.actions_rejected, 1)  # the failed collect_supplies
+
+    def test_impossible_cases_back_out_of_every_open_choice(self):
+        # go_to_riverbank, reach_island, prepare_resources and retrieve_supplies
+        # each had a method in progress, and each one is abandoned in turn.
+        for name in ("04_insufficient_rope", "06_no_rope"):
+            with self.subTest(scenario=name):
+                self.assertEqual(self.stats(name).backtracks, 4)
+
+
 class PendingFeatureTests(unittest.TestCase):
     @unittest.skip('TODO: implement greedy comparison using the same method order')
     def test_greedy_comparison(self):
