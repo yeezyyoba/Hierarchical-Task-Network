@@ -11,6 +11,25 @@ backtracks when an earlier choice causes a later failure.
 Built for the iCog Labs HTN planning training. The world rules come from the
 instructor's starter project; see [docs/STARTER_BRIEF.md](docs/STARTER_BRIEF.md).
 
+## Project layout
+
+```
+htn_starter/
+  domain.py             task hierarchy: every method, METHODS registry
+  planner.py            HTN search: plan(), backtracking, limits, traces
+  greedy_planner.py     greedy baseline (same methods, no backtracking)
+  compare_planners.py   HTN versus greedy
+  missions.py           the two missions and their goal checks
+  runner.py             command line
+  results_table.py      results tables
+  results_page.py       generates docs/RESULTS.md
+  demo_walkthrough.py   scripted demo
+  world.py, actions.py, scenarios.py, trace.py, validation.py, demo.py   (starter)
+scenarios/              7 public cases, extra/ (12), bridge_mission/ (4)
+tests/                  131 tests
+docs/                   explanations; start with CODE_MAP.md
+```
+
 ## Documentation
 
 | Document | Contents |
