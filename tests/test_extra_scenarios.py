@@ -16,6 +16,17 @@ EXTRA_DIR = ROOT / "scenarios" / "extra"
 
 # name -> (expected HTN plan or None, does greedy give the same result?)
 EXPECTED: dict[str, tuple[list[str] | None, bool]] = {
+    "x01_stranded_raft_repair": (
+        [
+            "move_to_riverbank", "repair_bridge", "cross_bridge", "collect_supplies",
+            "cross_bridge", "move_to_camp",
+        ],
+        True,
+    ),
+    "x02_stranded_raft_short_wood": (
+        None,
+        True,
+    ),
 }
 
 
