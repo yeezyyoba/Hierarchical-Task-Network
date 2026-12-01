@@ -30,7 +30,7 @@ htn_starter/
   scenario_catalog.py   all 23 scenarios with safe ids
   world.py, actions.py, scenarios.py, trace.py, validation.py, demo.py   (starter)
 scenarios/              7 public cases, extra/ (12), bridge_mission/ (4)
-tests/                  131 tests
+tests/                  unit and end-to-end tests (make test)
 docs/                   explanations; start with CODE_MAP.md
 ```
 
